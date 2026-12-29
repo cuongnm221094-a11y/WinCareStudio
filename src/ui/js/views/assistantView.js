@@ -1,5 +1,6 @@
 import { rpc } from "../bridge.js";
 import { THEMES, escapeHtml } from "../i18n.js";
+import { renderAuthorDonateContent, bindAuthorDonateInteractions } from "../authorDonate.js";
 
 const chatMessages = [];
 
@@ -135,6 +136,18 @@ export async function renderAssistantView(container, ctx) {
           </div>
         </section>
       </div>
+
+      <!-- Author & VietQR Donate Section -->
+      <section class="card" id="authorDonateCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title">☕ ${isVi ? "Thông Tin Tác Giả & Ủng Hộ Dự Án (VietQR)" : "Author Info & Support the Project (VietQR)"}</div>
+            <div class="card-desc">${isVi ? "Quét mã VietQR chuẩn NAPAS 247 (100% offline) bằng mọi app ngân hàng Việt Nam hoặc sao chép nhanh STK Vietcombank" : "Scan the 100% offline NAPAS 247 VietQR with any Vietnamese banking app or copy the Vietcombank account"}</div>
+          </div>
+          <span class="badge badge-success">VietQR • 100% Offline</span>
+        </div>
+        ${renderAuthorDonateContent(isVi)}
+      </section>
     </div>
   `;
 
@@ -177,4 +190,6 @@ export async function renderAssistantView(container, ctx) {
       renderAssistantView(container, ctx);
     };
   });
+
+  bindAuthorDonateInteractions(document.getElementById("authorDonateCard"), { isVi, toast: ctx.toast });
 }

@@ -26,6 +26,9 @@ export const DICT = {
     guardRam: "RAM 24/7",
     guardMode: "Môi trường",
     createRestorePoint: "Tạo Điểm Khôi Phục",
+    authorDonateBtn: "Tác Giả & Ủng Hộ",
+    donateModalTitle: "Thông Tin Tác Giả & Ủng Hộ Dự Án",
+    donateModalSub: "Quét mã VietQR chuẩn NAPAS 247 (100% offline) hoặc sao chép số tài khoản Vietcombank",
     auditLog: "Nhật ký",
     themeBtn: "Giao diện",
     quickOptimizeBtn: "Tối Ưu 1-Click",
@@ -39,7 +42,7 @@ export const DICT = {
       rescue:    ["Cấp Cứu Lỗi Văn Phòng, Máy In LAN & Update", "Sửa lỗi 0x00000709 chuẩn Microsoft (không thay System32), cứu Taskbar & SFC/DISM"],
       network:   ["Mạng, Đổi DNS Nhanh & Biểu Đồ Ping Thực Tế", "Thông số card mạng, chuyển DNS an toàn (ArgumentList) & đo jitter trực tiếp"],
       itpro:     ["Kho Phần Mềm WinGet & Công Cụ Triển Khai IT", "Cài nhanh Runtime/App chính chủ, cấu hình Office ODT, Driver OEM & Unattend XML"],
-      assistant: ["Trợ Lý Chẩn Đoán Cục Bộ, 8 Giao Diện & Cập Nhật", "100% offline • 8 bộ giao diện chuẩn thiết kế • Cập nhật xác thực SHA-256"]
+      assistant: ["Trợ Lý Chẩn Đoán Cục Bộ, 8 Giao Diện & Tác Giả", "100% offline • 8 bộ giao diện chuẩn thiết kế • Cập nhật xác thực SHA-256 & Ủng hộ dự án"]
     }
   },
   en: {
@@ -54,10 +57,13 @@ export const DICT = {
     navRescue: "Office Rescue & Printer",
     navNetwork: "Network, DNS & Ping",
     navItPro: "App Hub & IT Pro Tools",
-    navAssistant: "Assistant, Themes & Prefs",
+    navAssistant: "Assistant, Themes & About",
     guardRam: "24/7 RAM",
     guardMode: "Runtime",
     createRestorePoint: "Create Restore Point",
+    authorDonateBtn: "Author & Donate",
+    donateModalTitle: "Author Info & Support the Project",
+    donateModalSub: "Scan the 100% offline NAPAS 247 VietQR code or copy the Vietcombank account number",
     auditLog: "Audit Log",
     themeBtn: "Theme",
     quickOptimizeBtn: "1-Click Optimize",
@@ -71,7 +77,7 @@ export const DICT = {
       rescue:    ["Office Rescue, Safe LAN Printer & Update", "Microsoft-policy 0x00000709 fix (no System32 tampering), Taskbar & SFC/DISM"],
       network:   ["Network Adapters, DNS Switcher & Live Ping", "Zero-injection DNS switching, live latency oscilloscope & stack reset"],
       itpro:     ["WinGet Software Hub & IT Deployment Tools", "Official runtimes/apps, Microsoft Office ODT XML, OEM drivers & Unattend XML"],
-      assistant: ["Local Diagnostic Assistant, Themes & Updates", "100% offline diagnostics • 8 curated themes • SHA-256 verified updates"]
+      assistant: ["Local Diagnostic Assistant, Themes & About", "100% offline diagnostics • 8 curated themes • SHA-256 updates & Author Donate"]
     }
   }
 };

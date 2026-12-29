@@ -28,3 +28,20 @@ dotnet publish src/WinCare.Desktop/WinCare.Desktop.csproj -c Release -r win-x64 
 # Chạy máy chủ xem trước giao diện đa nền tảng (Linux / macOS / Windows)
 dotnet run --project src/WinCare.PreviewServer/WinCare.PreviewServer.csproj
 ```
+
+## Tác Giả & Ủng Hộ Dự Án (Author & Donate)
+- **Tác giả:** **CuongPBM**
+- **Giới thiệu:** *"Xin chào, mình là Cường. Mình làm nội dung chia sẻ sách trên YouTube, TikTok, và thỉnh thoảng tìm tòi vọc vạch vài phần mềm nhỏ để phục vụ cho nhu cầu công việc."*
+- **Website:** https://cuongpbm.com/
+- **GitHub:** https://github.com/cuongnm221094-a11y
+
+Nếu **WinCare Studio** hữu ích cho bạn, bạn có thể mời mình một ly cà phê để tiếp thêm động lực duy trì và cập nhật phần mềm hoàn toàn miễn phí:
+
+- **Ngân hàng:** Vietcombank (VCB)
+- **Số tài khoản:** `1017851916`
+- **Nội dung chuyển khoản:** `Ung ho WinCare Studio`
+
+<p align="left">
+  <img src="docs/vietqr-donate.png" alt="VietQR Donate - Vietcombank 1017851916 - CuongPBM" width="260" />
+</p>
+

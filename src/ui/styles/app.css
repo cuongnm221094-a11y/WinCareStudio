@@ -1188,10 +1188,229 @@ code, pre, .mono {
   flex-shrink: 0;
 }
 
+/* Author & VietQR Donate Panel / Modal */
+.btn-donate-sidebar {
+  width: 100%;
+  border-color: rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(47, 155, 255, 0.08));
+  color: var(--text-primary);
+}
+.btn-donate-sidebar:hover {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(47, 155, 255, 0.14));
+}
+
+.donate-modal-box {
+  width: min(760px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 20px 22px 22px;
+  gap: 16px;
+}
+
+.author-donate-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(248px, 285px);
+  gap: 18px;
+  align-items: start;
+}
+
+.author-col {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+
+.author-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.author-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #006633, #2F9BFF);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.author-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.author-bio {
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--text-secondary);
+  user-select: text;
+}
+
+.author-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.author-link-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.donate-bank-box {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+.donate-bank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.donate-bank-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.donate-bank-val {
+  font-size: 13.5px;
+}
+
+.donate-acc-num {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  user-select: all;
+}
+
+.donate-qr-col {
+  display: flex;
+  justify-content: center;
+}
+
+.vietqr-card {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 12px;
+  gap: 10px;
+}
+
+.vietqr-card-head {
+  width: 100%;
+  padding: 9px 14px;
+  background: linear-gradient(135deg, #006633, #008245);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.vietqr-bank-pill {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.vietqr-frame {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.vietqr-img {
+  display: block;
+  width: 204px;
+  height: 204px;
+  image-rendering: crisp-edges;
+}
+
+.vietqr-caption {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+  padding: 0 12px;
+}
+
+.vietqr-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.vietqr-chip {
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.vietqr-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.vietqr-chip.active {
+  background: #007a3d;
+  border-color: #007a3d;
+  color: #ffffff;
+}
+
+.vietqr-footnote {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0 12px;
+  line-height: 1.4;
+}
+
 /* Responsive */
 @media (max-width: 1020px) {
   .app-shell { grid-template-columns: 215px minmax(0, 1fr); }
-  .grid-2, .grid-3, .grid-4, .grid-sidebar-split { grid-template-columns: 1fr; }
+  .grid-2, .grid-3, .grid-4, .grid-sidebar-split, .author-donate-grid { grid-template-columns: 1fr; }
   .hero-health { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

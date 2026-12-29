@@ -1,6 +1,7 @@
 import { rpc, onHostEvent } from "./bridge.js";
 import { THEMES, DICT, escapeHtml } from "./i18n.js";
 import { drawSparkline } from "./charts.js";
+import { renderAuthorDonateContent, bindAuthorDonateInteractions } from "./authorDonate.js";
 import { renderDashboardView } from "./views/dashboardView.js";
 import { renderStorageView, setStorageSubTab } from "./views/storageView.js";
 import { renderVaultView, setVaultSubTab } from "./views/vaultView.js";
@@ -67,7 +68,8 @@ const COMMANDS = [
   { labelVi: "Trình Tạo Cấu Hình Office ODT (XML)", labelEn: "Microsoft Office ODT XML Builder", key: "nav:itpro:office" },
   { labelVi: "Tra Cứu Driver OEM & Sao Lưu DISM", labelEn: "OEM Driver Lookup & DISM Backup", key: "nav:itpro:drivers" },
   { labelVi: "Unattend XML Studio (Cài Windows Tự Động)", labelEn: "Safe autounattend.xml Studio", key: "nav:itpro:unattend" },
-  { labelVi: "Trợ Lý Chẩn Đoán Cục Bộ & 8 Giao Diện", labelEn: "Offline Diagnostic Assistant & 8 Themes", key: "nav:assistant" }
+  { labelVi: "Trợ Lý Chẩn Đoán Cục Bộ & 8 Giao Diện", labelEn: "Offline Diagnostic Assistant & 8 Themes", key: "nav:assistant" },
+  { labelVi: "Thông Tin Tác Giả (CuongPBM) & Mã QR Donate Vietcombank", labelEn: "Author Info (CuongPBM) & VietQR Donate", key: "action:open-donate" }
 ];
 
 function toast(message, type = "info") {
@@ -247,6 +249,10 @@ function handleQuickAction(actionId) {
     toggleHud();
     return;
   }
+  if (actionId === "action:open-donate") {
+    openDonateModal();
+    return;
+  }
   if (actionId === "action:quick-optimize") {
     runGlobalOptimize();
     return;
@@ -282,11 +288,22 @@ function getContext() {
     updatePrefs,
     saveHudSettings,
     toggleHud,
+    openDonateModal,
     refreshSnapshot,
     runGlobalOptimize,
     handleQuickAction,
     rerender: renderCurrentRoute
   };
+}
+
+function openDonateModal() {
+  const modal = document.getElementById("donateModal");
+  const body = document.getElementById("donateModalBody");
+  if (!modal || !body) return;
+  const isVi = state.lang === "vi";
+  body.innerHTML = renderAuthorDonateContent(isVi);
+  bindAuthorDonateInteractions(body, { isVi, toast });
+  modal.classList.add("open");
 }
 
 async function navigate(route) {
@@ -385,6 +402,7 @@ function setupCommandPalette() {
       else open();
     } else if (e.key === "Escape") {
       modal.classList.remove("open");
+      document.getElementById("donateModal")?.classList.remove("open");
       document.getElementById("auditDrawer").classList.remove("open");
       document.getElementById("themeDropdown").classList.remove("open");
     }
@@ -429,12 +447,26 @@ async function boot() {
     toast(res.message, res.success ? "success" : "error");
   };
 
+  const btnDonate = document.getElementById("btnOpenDonateModal");
+  if (btnDonate) btnDonate.onclick = openDonateModal;
+  const btnCloseDonate = document.getElementById("btnCloseDonate");
+  if (btnCloseDonate) btnCloseDonate.onclick = () => document.getElementById("donateModal")?.classList.remove("open");
+  const donateModal = document.getElementById("donateModal");
+  if (donateModal) {
+    donateModal.onclick = (e) => {
+      if (e.target.id === "donateModal") donateModal.classList.remove("open");
+    };
+  }
+
   document.getElementById("btnLangToggle").onclick = async () => {
     state.lang = state.lang === "vi" ? "en" : "vi";
     await updatePrefs({ language: state.lang });
     renderThemeDropdown();
     applyTranslations();
     syncHudTopbarButton();
+    if (document.getElementById("donateModal")?.classList.contains("open")) {
+      openDonateModal();
+    }
     await renderCurrentRoute();
   };
 
