@@ -6,7 +6,7 @@
     <LangVersion>12.0</LangVersion>
     <RootNamespace>WinCare.Core</RootNamespace>
     <AssemblyName>WinCare.Core</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Authors>WinCare Studio</Authors>
     <Product>WinCare Studio</Product>
   </PropertyGroup>

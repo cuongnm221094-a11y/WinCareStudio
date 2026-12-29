@@ -2,7 +2,7 @@
 ; Builds a clean 1-Click Windows 10/11 (x64) installer with zero bundled adware.
 
 #define MyAppName "WinCare Studio"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "WinCare Studio"
 #define MyAppExeName "WinCareStudio.exe"
 

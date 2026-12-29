@@ -1,4 +1,4 @@
-# WinCare Studio v1.2.0
+# WinCare Studio v1.2.1
 
 **Bộ công cụ Chăm sóc Windows, Overlay HUD (CPU/GPU/RAM/FPS), Bảo mật Két AES-256-GCM, Cứu ổ C Zalo & Kỹ thuật IT Pro — Hợp nhất tinh hoa từ HyperLis & PC Care Pro với kiến trúc viết mới hoàn toàn và rà soát bảo mật nghiêm ngặt.**
 

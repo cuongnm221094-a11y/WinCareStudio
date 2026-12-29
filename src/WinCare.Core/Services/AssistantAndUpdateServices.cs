@@ -103,7 +103,7 @@ public sealed class AssistantService
 /// </summary>
 public sealed class UpdateVerifierService
 {
-    public const string CurrentVersion = "1.2.0";
+    public const string CurrentVersion = "1.2.1";
     private readonly PreferencesStore _prefs;
     private readonly AuditLogger _audit;
 
@@ -126,8 +126,8 @@ public sealed class UpdateVerifierService
             Latest: new UpdateManifest(
                 Version: CurrentVersion,
                 PublishedAt: "2026-12-29",
-                ReleaseNotesVi: "WinCare Studio v1.2.0 — Bảng Overlay HUD nổi trên mọi ứng dụng kiểu MSI Afterburner (CPU/GPU/RAM/FPS + Frametime graph, phím tắt Ctrl+Shift+O, 0% tiêm DLL), đổi DNS tự nâng quyền UAC & Kho 75 App WinGet.",
-                ReleaseNotesEn: "WinCare Studio v1.2.0 — MSI Afterburner-style Always-On-Top OSD HUD (real CPU/GPU/RAM/FPS + Frametime graph, Ctrl+Shift+O global hotkey, zero DLL injection), UAC DNS switcher & 75-app WinGet Hub.",
+                ReleaseNotesVi: "WinCare Studio v1.2.1 — Thông tin Tác giả (CuongPBM) & Mã VietQR Donate 100% offline (Vietcombank), Bảng Overlay HUD kiểu MSI Afterburner (CPU/GPU/RAM/FPS + Ctrl+Shift+O), đổi DNS tự nâng quyền UAC & Kho 75 App WinGet.",
+                ReleaseNotesEn: "WinCare Studio v1.2.1 — Author Info (CuongPBM) & 100% Offline VietQR Donate (Vietcombank), MSI Afterburner-style Always-On-Top OSD HUD (CPU/GPU/RAM/FPS + Ctrl+Shift+O), UAC DNS switcher & 75-app WinGet Hub.",
                 DownloadUrl: "https://github.com/cuongnm221094-a11y/WinCareStudio/releases/latest",
                 ExpectedSha256: "0000000000000000000000000000000000000000000000000000000000000000",
                 SizeBytes: 0));
