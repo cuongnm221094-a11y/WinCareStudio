@@ -39,7 +39,7 @@ public sealed class OsdOverlayForm : Form
     private readonly Action<int, int>? _onCustomPositionDragged;
     private readonly System.Windows.Forms.Timer _refreshTimer;
 
-    private HudOverlaySettings _settings;
+    private HudOverlaySettings _settings = new();
     private HudTelemetrySample? _lastSample;
     private int _tickCounter;
     private bool _dragging;
@@ -80,7 +80,7 @@ public sealed class OsdOverlayForm : Form
         {
             var cp = base.CreateParams;
             cp.ExStyle |= WsExTopMost | WsExToolWindow | WsExLayered | WsExNoActivate;
-            if (_settings.ClickThrough)
+            if (_settings?.ClickThrough ?? true)
                 cp.ExStyle |= WsExTransparent;
             return cp;
         }
@@ -152,17 +152,21 @@ public sealed class OsdOverlayForm : Form
         catch { }
     }
 
+    internal Bitmap CreateOverlayBitmap(HudTelemetrySample sample)
+    {
+        float dpiScale = Math.Max(1f, DeviceDpi / 96f);
+        float scale = (float)_settings.Scale * dpiScale;
+
+        return _settings.Style == "compact"
+            ? DrawCompactBarBitmap(sample, scale)
+            : DrawPanelBitmap(sample, scale, isGlass: _settings.Style == "glass");
+    }
+
     private void RenderLayeredBitmap(HudTelemetrySample sample)
     {
         if (!IsHandleCreated || IsDisposed) return;
 
-        float dpiScale = Math.Max(1f, DeviceDpi / 96f);
-        float scale = (float)_settings.Scale * dpiScale;
-
-        using var bmp = _settings.Style == "compact"
-            ? DrawCompactBarBitmap(sample, scale)
-            : DrawPanelBitmap(sample, scale, isGlass: _settings.Style == "glass");
-
+        using var bmp = CreateOverlayBitmap(sample);
         PositionFormForSize(bmp.Width, bmp.Height);
         PushBitmapToLayeredWindow(bmp);
     }
@@ -442,7 +446,7 @@ public sealed class OsdOverlayForm : Form
 
     private static GraphicsPath CreateRoundedRect(RectangleF rect, float radius)
     {
-        float d = Math.Min(radius * 2f, Math.Min(rect.Width, rect.Height));
+        float d = Math.Max(1f, Math.Min(radius * 2f, Math.Min(rect.Width, rect.Height)));
         var path = new GraphicsPath();
         path.AddArc(rect.X, rect.Y, d, d, 180, 90);
         path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
@@ -539,9 +543,9 @@ public sealed class OsdOverlayForm : Form
     {
         if (disposing)
         {
-            _refreshTimer.Stop();
-            _refreshTimer.Dispose();
-            _telemetry.StopHighFrequencyMonitoring();
+            _refreshTimer?.Stop();
+            _refreshTimer?.Dispose();
+            _telemetry?.StopHighFrequencyMonitoring();
         }
         base.Dispose(disposing);
     }
@@ -587,16 +591,16 @@ public sealed class OsdOverlayForm : Form
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
     private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
     private static extern IntPtr GetWindowLong32(IntPtr hWnd, int nIndex);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
     private static extern IntPtr SetWindowLong32(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     private static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex) =>

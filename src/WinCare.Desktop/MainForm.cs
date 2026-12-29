@@ -23,7 +23,12 @@ public sealed class MainForm : Form
     private const uint ModShift = 0x0004;
     private const uint ModNoRepeat = 0x4000;
     private const uint VkO = 0x4F;
+    private const uint MsgFltAllow = 1;
 
+    internal const string ShowWindowMessageName = "WinCareStudio_ShowMainWindow_v1";
+    internal const string ShowAckEventName = @"Local\WinCareStudio_ShowAck_v1";
+
+    private readonly uint _wmShowExistingWindow;
     private readonly RpcDispatcher _dispatcher;
     private readonly WebView2 _webView;
     private readonly NotifyIcon _trayIcon;
@@ -31,10 +36,13 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _autoRamTimer;
     private ToolStripMenuItem? _trayHudItem;
     private DateTimeOffset _lastAutoRescue = DateTimeOffset.MinValue;
+    private bool _darkTitleBar = true;
     private bool _exiting;
+    private bool _resourcesCleaned;
 
     public MainForm()
     {
+        _wmShowExistingWindow = RegisterShowWindowMessageSafe();
         _dispatcher = new RpcDispatcher();
 
         Text = "WinCare Studio — System Care, Vault & IT Engineering";
@@ -42,8 +50,6 @@ public sealed class MainForm : Form
         Size = new Size(1340, 840);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(13, 17, 23);
-
-        ApplyImmersiveDarkTitleBar(true);
 
         _webView = new WebView2
         {
@@ -66,36 +72,87 @@ public sealed class MainForm : Form
 
         Load += async (_, _) =>
         {
-            var initialHud = _dispatcher.Preferences.GetHudSettings();
-            if (initialHud.Enabled)
+            try
             {
-                _osdOverlay.ApplySettings(initialHud);
+                var initialHud = _dispatcher.Preferences.GetHudSettings();
+                if (initialHud.Enabled)
+                {
+                    try { _osdOverlay.ApplySettings(initialHud); }
+                    catch (Exception hudEx)
+                    {
+                        _dispatcher.Audit.Record("HUD", "InitWarning", false, hudEx.Message, "Warning");
+                    }
+                }
+                UpdateTrayHudLabel(initialHud.Enabled);
+                await InitializeWebViewAsync();
             }
-            UpdateTrayHudLabel(initialHud.Enabled);
-            await InitializeWebViewAsync();
+            catch (Exception ex)
+            {
+                Program.ReportFatalError("MainForm.Load", ex);
+            }
         };
         FormClosing += OnFormClosing;
+    }
+
+    internal static uint RegisterShowWindowMessageSafe()
+    {
+        try
+        {
+            return OperatingSystem.IsWindows() ? RegisterWindowMessage(ShowWindowMessageName) : 0;
+        }
+        catch
+        {
+            return 0;
+        }
     }
 
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
+        ApplyImmersiveDarkTitleBar(_darkTitleBar);
         try
         {
             // Global shortcut Ctrl + Shift + O toggles OSD HUD from any app or game
             RegisterHotKey(Handle, HudHotKeyId, ModControl | ModShift | ModNoRepeat, VkO);
         }
         catch { }
+
+        if (_wmShowExistingWindow != 0)
+        {
+            try { ChangeWindowMessageFilterEx(Handle, _wmShowExistingWindow, MsgFltAllow, IntPtr.Zero); }
+            catch { }
+        }
     }
 
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == WmHotKey && m.WParam.ToInt32() == HudHotKeyId)
         {
-            ToggleHudOverlay();
+            if (_dispatcher != null && _osdOverlay != null)
+                ToggleHudOverlay();
             return;
         }
+
+        if (_wmShowExistingWindow != 0 && unchecked((uint)m.Msg) == _wmShowExistingWindow)
+        {
+            RestoreFromTray();
+            SignalShowWindowAck();
+            return;
+        }
+
         base.WndProc(ref m);
+    }
+
+    private static void SignalShowWindowAck()
+    {
+        try
+        {
+            if (EventWaitHandle.TryOpenExisting(ShowAckEventName, out var ack))
+            {
+                using (ack) ack.Set();
+            }
+        }
+        catch { }
     }
 
     private NotifyIcon BuildTrayIcon()
@@ -351,9 +408,13 @@ public sealed class MainForm : Form
 
     private void RestoreFromTray()
     {
-        Show();
-        WindowState = FormWindowState.Normal;
+        if (IsDisposed) return;
+        if (!Visible) Show();
+        if (WindowState == FormWindowState.Minimized)
+            WindowState = FormWindowState.Normal;
+        BringToFront();
         Activate();
+        try { SetForegroundWindow(Handle); } catch { }
     }
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
@@ -365,16 +426,42 @@ public sealed class MainForm : Form
             return;
         }
 
-        try { UnregisterHotKey(Handle, HudHotKeyId); } catch { }
-        _autoRamTimer.Stop();
-        _osdOverlay.Dispose();
-        _dispatcher.HudTelemetry.Dispose();
-        _trayIcon.Visible = false;
-        _trayIcon.Dispose();
+        CleanupResources();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            CleanupResources();
+        }
+        base.Dispose(disposing);
+    }
+
+    private void CleanupResources()
+    {
+        if (_resourcesCleaned) return;
+        _resourcesCleaned = true;
+
+        try { if (IsHandleCreated) UnregisterHotKey(Handle, HudHotKeyId); } catch { }
+        try { _autoRamTimer?.Stop(); _autoRamTimer?.Dispose(); } catch { }
+        try { _osdOverlay?.Dispose(); } catch { }
+        try { _dispatcher?.HudTelemetry?.Dispose(); } catch { }
+        try
+        {
+            if (_trayIcon != null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+            }
+        }
+        catch { }
     }
 
     private void ApplyImmersiveDarkTitleBar(bool dark)
     {
+        _darkTitleBar = dark;
+        if (!IsHandleCreated) return;
         try
         {
             int enabled = dark ? 1 : 0;
@@ -391,4 +478,13 @@ public sealed class MainForm : Form
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint RegisterWindowMessage(string lpString);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool ChangeWindowMessageFilterEx(IntPtr hWnd, uint msg, uint action, IntPtr pChangeFilterStruct);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }

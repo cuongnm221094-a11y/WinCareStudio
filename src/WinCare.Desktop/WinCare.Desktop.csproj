@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -18,6 +19,10 @@
     <Description>Unified Windows Care, Optimization, Vault &amp; IT Engineering Suite</Description>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WinCare.Desktop.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\WinCare.Core\WinCare.Core.csproj" />

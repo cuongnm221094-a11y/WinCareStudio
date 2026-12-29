@@ -34,6 +34,7 @@ public sealed class HudTelemetryService : IDisposable
 
     // GPU cached live metrics (updated asynchronously so HUD paint never blocks)
     private readonly NvmlReader _nvml = new();
+    private int _nvmlInitStarted;
     private double _gpuLoadPercent;
     private double? _gpuTempC;
     private double _gpuVramUsedGb;
@@ -59,9 +60,20 @@ public sealed class HudTelemetryService : IDisposable
     {
         if (OperatingSystem.IsWindows())
         {
-            TrySeedCpuTimes();
-            _nvml.TryInitialize();
+            try { TrySeedCpuTimes(); } catch { }
         }
+    }
+
+    private void EnsureNvmlInitializedBackground()
+    {
+        if (_disposed || !OperatingSystem.IsWindows()) return;
+        if (Interlocked.CompareExchange(ref _nvmlInitStarted, 1, 0) != 0) return;
+
+        _ = Task.Run(() =>
+        {
+            if (_disposed) return;
+            _nvml.TryInitialize();
+        });
     }
 
     public void StartHighFrequencyMonitoring()
@@ -74,6 +86,7 @@ public sealed class HudTelemetryService : IDisposable
         }
         if (OperatingSystem.IsWindows())
         {
+            EnsureNvmlInitializedBackground();
             _dxgiTracker.Start();
         }
     }
@@ -250,6 +263,7 @@ public sealed class HudTelemetryService : IDisposable
         }
 
         // Priority 1: Official NVIDIA NVML (microsecond latency, real temp + load + VRAM + clock)
+        EnsureNvmlInitializedBackground();
         if (_nvml.TryRead(out var load, out var tempC, out var vramUsedGb, out var vramTotalGb, out var clockMhz))
         {
             _gpuLoadPercent = load;
@@ -587,9 +601,11 @@ public sealed class HudTelemetryService : IDisposable
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int NvmlGetMemDelegate(IntPtr device, out NvmlMemory mem);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int NvmlGetClockDelegate(IntPtr device, uint clockType, out uint clock);
 
+        private readonly object _lock = new();
         private IntPtr _lib;
         private IntPtr _device;
         private bool _initialized;
+        private bool _disposed;
         private NvmlShutdownDelegate? _shutdown;
         private NvmlGetUtilDelegate? _getUtil;
         private NvmlGetTempDelegate? _getTemp;
@@ -599,66 +615,83 @@ public sealed class HudTelemetryService : IDisposable
         public bool TryInitialize()
         {
             if (!OperatingSystem.IsWindows() || IntPtr.Size != 8) return false;
-            try
+            lock (_lock)
             {
-                string[] paths =
+                if (_disposed || _initialized) return _initialized;
+                try
                 {
-                    "nvml.dll",
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvml.dll")
-                };
+                    string[] paths =
+                    {
+                        "nvml.dll",
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvml.dll")
+                    };
 
-                foreach (var p in paths)
-                {
-                    if (NativeLibrary.TryLoad(p, out _lib)) break;
+                    foreach (var p in paths)
+                    {
+                        if (NativeLibrary.TryLoad(p, out _lib)) break;
+                    }
+                    if (_lib == IntPtr.Zero) return false;
+
+                    if (!TryBind<NvmlInitDelegate>("nvmlInit_v2", out var init) ||
+                        !TryBind<NvmlGetHandleDelegate>("nvmlDeviceGetHandleByIndex_v2", out var getHandle))
+                    {
+                        CleanupUnlocked();
+                        return false;
+                    }
+
+                    TryBind("nvmlShutdown", out _shutdown);
+                    TryBind("nvmlDeviceGetUtilizationRates", out _getUtil);
+                    TryBind("nvmlDeviceGetTemperature", out _getTemp);
+                    TryBind("nvmlDeviceGetMemoryInfo", out _getMem);
+                    TryBind("nvmlDeviceGetClockInfo", out _getClock);
+
+                    if (init() != 0)
+                    {
+                        CleanupUnlocked();
+                        return false;
+                    }
+
+                    _initialized = true;
+                    if (getHandle(0, out _device) != 0 || _device == IntPtr.Zero)
+                    {
+                        CleanupUnlocked();
+                        return false;
+                    }
+                    return true;
                 }
-                if (_lib == IntPtr.Zero) return false;
-
-                if (!TryBind<NvmlInitDelegate>("nvmlInit_v2", out var init)) return false;
-                if (!TryBind<NvmlGetHandleDelegate>("nvmlDeviceGetHandleByIndex_v2", out var getHandle)) return false;
-                TryBind("nvmlShutdown", out _shutdown);
-                TryBind("nvmlDeviceGetUtilizationRates", out _getUtil);
-                TryBind("nvmlDeviceGetTemperature", out _getTemp);
-                TryBind("nvmlDeviceGetMemoryInfo", out _getMem);
-                TryBind("nvmlDeviceGetClockInfo", out _getClock);
-
-                if (init() != 0) return false;
-                _initialized = true;
-                if (getHandle(0, out _device) != 0 || _device == IntPtr.Zero)
+                catch
                 {
-                    Dispose();
+                    CleanupUnlocked();
                     return false;
                 }
-                return true;
-            }
-            catch
-            {
-                Dispose();
-                return false;
             }
         }
 
         public bool TryRead(out double loadPct, out double? tempC, out double vramUsedGb, out double vramTotalGb, out int clockMhz)
         {
             loadPct = 0; tempC = null; vramUsedGb = 0; vramTotalGb = 0; clockMhz = 0;
-            if (!_initialized || _device == IntPtr.Zero) return false;
-            try
+            lock (_lock)
             {
-                if (_getUtil != null && _getUtil(_device, out var util) == 0)
-                    loadPct = Math.Clamp(util.Gpu, 0, 100);
-                if (_getTemp != null && _getTemp(_device, 0, out var t) == 0 && t is >= 10 and <= 125)
-                    tempC = t;
-                if (_getMem != null && _getMem(_device, out var mem) == 0 && mem.Total > 0)
+                if (_disposed || !_initialized || _device == IntPtr.Zero) return false;
+                try
                 {
-                    vramUsedGb = mem.Used / (1024.0 * 1024.0 * 1024.0);
-                    vramTotalGb = mem.Total / (1024.0 * 1024.0 * 1024.0);
+                    if (_getUtil != null && _getUtil(_device, out var util) == 0)
+                        loadPct = Math.Clamp(util.Gpu, 0, 100);
+                    if (_getTemp != null && _getTemp(_device, 0, out var t) == 0 && t is >= 10 and <= 125)
+                        tempC = t;
+                    if (_getMem != null && _getMem(_device, out var mem) == 0 && mem.Total > 0)
+                    {
+                        vramUsedGb = mem.Used / (1024.0 * 1024.0 * 1024.0);
+                        vramTotalGb = mem.Total / (1024.0 * 1024.0 * 1024.0);
+                    }
+                    if (_getClock != null && _getClock(_device, 0, out var clk) == 0)
+                        clockMhz = (int)clk;
+                    return true;
                 }
-                if (_getClock != null && _getClock(_device, 0, out var clk) == 0)
-                    clockMhz = (int)clk;
-                return true;
-            }
-            catch
-            {
-                return false;
+                catch
+                {
+                    return false;
+                }
             }
         }
 
@@ -671,15 +704,29 @@ public sealed class HudTelemetryService : IDisposable
             return true;
         }
 
-        public void Dispose()
+        private void CleanupUnlocked()
         {
             try { if (_initialized) _shutdown?.Invoke(); } catch { }
             _initialized = false;
             _device = IntPtr.Zero;
+            _shutdown = null;
+            _getUtil = null;
+            _getTemp = null;
+            _getMem = null;
+            _getClock = null;
             if (_lib != IntPtr.Zero)
             {
                 try { NativeLibrary.Free(_lib); } catch { }
                 _lib = IntPtr.Zero;
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                _disposed = true;
+                CleanupUnlocked();
             }
         }
     }
