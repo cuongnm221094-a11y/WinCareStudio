@@ -129,7 +129,8 @@ public static partial class InputValidator
 
         try
         {
-            var full = Path.GetFullPath(path.Trim());
+            var trimmed = path.Trim();
+            var full = Path.GetFullPath(trimmed);
             var root = Path.GetPathRoot(full);
             if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
                               root?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
@@ -140,11 +141,15 @@ public static partial class InputValidator
             }
 
             var normalized = full.Replace('/', '\\').ToLowerInvariant().TrimEnd('\\');
-            string[] unixSystemRoots = { "\\bin", "\\sbin", "\\usr", "\\etc", "\\var", "\\sys", "\\proc", "\\boot", "\\dev" };
+            var rawUnix = trimmed.Replace('\\', '/').TrimEnd('/');
+            string[] unixSystemRoots = { "/bin", "/sbin", "/usr", "/etc", "/var", "/sys", "/proc", "/boot", "/dev" };
             foreach (var uroot in unixSystemRoots)
             {
-                if (normalized.Equals(uroot, StringComparison.OrdinalIgnoreCase) ||
-                    normalized.StartsWith(uroot + "\\", StringComparison.OrdinalIgnoreCase))
+                var urootBackslash = uroot.Replace('/', '\\');
+                if (rawUnix.Equals(uroot, StringComparison.OrdinalIgnoreCase) ||
+                    rawUnix.StartsWith(uroot + "/", StringComparison.OrdinalIgnoreCase) ||
+                    normalized.Equals(urootBackslash, StringComparison.OrdinalIgnoreCase) ||
+                    normalized.StartsWith(urootBackslash + "\\", StringComparison.OrdinalIgnoreCase))
                     return false;
             }
 

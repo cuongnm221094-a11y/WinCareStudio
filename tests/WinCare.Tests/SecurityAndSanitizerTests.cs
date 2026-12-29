@@ -62,7 +62,9 @@ public sealed class SecurityAndSanitizerTests
     {
         Assert.False(InputValidator.IsSafeUserFolderPath("/"));
         Assert.False(InputValidator.IsSafeUserFolderPath("/etc"));
-        Assert.False(CleanerService.IsSafeCleanDirectory("/home/antigravity/Documents"));
+        Assert.False(InputValidator.IsSafeUserFolderPath(@"C:\Windows"));
+        Assert.False(InputValidator.IsSafeUserFolderPath(@"C:\Program Files"));
+        Assert.False(CleanerService.IsSafeCleanDirectory("/home/user/Documents"));
         Assert.True(CleanerService.IsSafeCleanDirectory("/tmp/wincare_test_clean/cache"));
     }
 
