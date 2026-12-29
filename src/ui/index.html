@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="obsidian-slate">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinCare Studio — System Care, AES-256 Vault &amp; IT Engineering</title>
+  <meta name="description" content="WinCare Studio unifies deep Windows optimization, 24/7 Smart RAM rescue, Zalo NTFS Junction migration, AES-256-GCM Folder Vault, Squarified Treemap storage analyzer, safe LAN printer fixes, and IT Pro tools." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232F9BFF'/%3E%3Cpath d='M16 26s8-4 8-10V8l-8-3-8 3v8c0 6 8 10 8 10z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpolyline points='11 16 13.5 16 15 13 17 19 18.5 16 21 16' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar" aria-label="Main Navigation">
+      <div class="brand-header">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <polyline points="7.5 12 10 12 11.5 9 13.5 15 15 12 16.5 12"/>
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-name">
+            <span>WinCare</span>
+            <span class="ver-badge">v1.0</span>
+          </div>
+          <div class="brand-sub" data-i18n="brandSubtitle">Care • AES-256 Vault • IT Pro</div>
+        </div>
+      </div>
+
+      <button type="button" class="cmd-trigger" id="btnOpenCommandPalette" title="Quick Jump (Ctrl+K)">
+        <span class="cmd-trigger-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span data-i18n="quickSearch">Tìm nhanh công cụ...</span>
+        </span>
+        <span class="kbd">Ctrl K</span>
+      </button>
+
+      <div>
+        <div class="nav-section-label" data-i18n="navGroupCare">Chăm sóc &amp; Lưu trữ</div>
+        <nav class="nav-list" id="primaryNav">
+          <button type="button" class="nav-btn active" data-route="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <span data-i18n="navDashboard">Tổng Quan &amp; RAM</span>
+          </button>
+          <button type="button" class="nav-btn" data-route="storage">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            <span data-i18n="navStorage">Dọn Rác, Ổ Đĩa &amp; Zalo</span>
+          </button>
+          <button type="button" class="nav-btn" data-route="vault">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span data-i18n="navVault">Két AES-256 &amp; Bản Quyền</span>
+          </button>
+        </nav>
+      </div>
+
+      <div>
+        <div class="nav-section-label" data-i18n="navGroupSystem">Hệ thống &amp; Kỹ thuật</div>
+        <nav class="nav-list">
+          <button type="button" class="nav-btn" data-route="optimize">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+            <span data-i18n="navOptimize">Tối Ưu, Startup &amp; UWP</span>
+          </button>
+          <button type="button" class="nav-btn" data-route="rescue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            <span data-i18n="navRescue">Cấp Cứu Lỗi &amp; Máy In</span>
+          </button>
+          <button type="button" class="nav-btn" data-route="network">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span data-i18n="navNetwork">Mạng, DNS &amp; Ping</span>
+          </button>
+          <button type="button" class="nav-btn" data-route="itpro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            <span data-i18n="navItPro">Kho App &amp; Triển Khai IT</span>
+          </button>
+          <button type="button" class="nav-btn" data-route="assistant">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span data-i18n="navAssistant">Trợ Lý, Theme &amp; Cài Đặt</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="guard-card">
+          <div class="guard-row">
+            <span><span class="status-dot" id="sidebarRamDot"></span><strong data-i18n="guardRam">RAM 24/7</strong></span>
+            <span class="mono" id="sidebarRamText">--%</span>
+          </div>
+          <div class="guard-row">
+            <span data-i18n="guardMode">Môi trường</span>
+            <span class="mono" id="sidebarHostBadge">Local</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" id="btnSidebarRestorePoint" style="width:100%;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span data-i18n="createRestorePoint">Tạo Điểm Khôi Phục</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title-group">
+          <h1 class="topbar-title" id="topbarTitle">Tổng Quan Hệ Thống &amp; RAM 24/7</h1>
+          <div class="topbar-sub" id="topbarSub">100% cục bộ • Không telemetry • Bảo vệ toàn vẹn dữ liệu cá nhân</div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-sm" id="btnAuditLog" title="Audit Log">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span data-i18n="auditLog">Nhật ký</span>
+          </button>
+
+          <button type="button" class="btn btn-sm" id="btnLangToggle" title="Toggle Language">
+            <span id="langLabel">VI</span>
+          </button>
+
+          <div class="dropdown-wrap">
+            <button type="button" class="btn btn-sm" id="btnThemeMenu">
+              <span class="dot-swatch" id="currentThemeDot" style="background:#2F9BFF;"></span>
+              <span data-i18n="themeBtn">Giao diện</span>
+            </button>
+            <div class="dropdown-menu" id="themeDropdown"></div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-sm" id="btnGlobalOptimize">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span data-i18n="quickOptimizeBtn">Tối Ưu 1-Click</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="viewport" id="viewport"></main>
+    </div>
+  </div>
+
+  <!-- Quick Command Palette (Ctrl+K) -->
+  <div class="modal-backdrop" id="commandModal" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="modal-box">
+      <input type="text" class="cmd-input" id="cmdSearchInput" placeholder="Gõ tính năng: Zalo, AES-256, 0x00000709, Treemap, DNS, WinGet..." autocomplete="off" />
+      <div class="cmd-results" id="cmdResults"></div>
+    </div>
+  </div>
+
+  <!-- Audit Log Drawer -->
+  <div class="drawer-backdrop" id="auditDrawer" role="dialog" aria-modal="true" aria-label="Security Audit Log">
+    <div class="drawer-panel">
+      <div class="card-header">
+        <div>
+          <div class="card-title" data-i18n="auditDrawerTitle">Nhật Ký Kiểm Toán Hệ Thống</div>
+          <div class="card-desc" data-i18n="auditDrawerSub">Mọi thay đổi đều được ghi minh bạch cục bộ 100%</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCloseAudit">✕</button>
+      </div>
+      <div class="drawer-body" id="auditList"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

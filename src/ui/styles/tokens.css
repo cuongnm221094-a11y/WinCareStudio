@@ -1,0 +1,311 @@
+/* ==========================================================================
+   WinCare Studio — Design Tokens & 8 Curated Designer Themes
+   Precision Swiss-Industrial / Refined Fluent Aesthetics (Zero Cliché Tropes)
+   ========================================================================== */
+
+:root {
+  --font-sans: "Plus Jakarta Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --sidebar-w: 256px;
+  --topbar-h: 60px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-med: 240ms var(--ease-out);
+}
+
+/* 1. Obsidian Slate (Default Dark — Graphite & Cerulean Precision) */
+:root,
+[data-theme="obsidian-slate"] {
+  --is-light: 0;
+  --bg-canvas: #0B0F14;
+  --bg-sidebar: #0F141B;
+  --bg-surface: #141B24;
+  --bg-surface-2: #1A2330;
+  --bg-surface-hover: #1E2837;
+  --bg-input: #0D1219;
+  --bg-overlay: rgba(5, 8, 12, 0.72);
+
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.22);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+
+  --text-primary: #EDF2F7;
+  --text-secondary: #98A6B8;
+  --text-muted: #6C7B8F;
+
+  --accent: #2F9BFF;
+  --accent-hover: #4CABFF;
+  --accent-soft: rgba(47, 155, 255, 0.13);
+  --accent-contrast: #FFFFFF;
+
+  --success: #22C55E;
+  --success-soft: rgba(34, 197, 94, 0.13);
+  --warning: #E5A024;
+  --warning-soft: rgba(229, 160, 36, 0.14);
+  --danger: #F05252;
+  --danger-soft: rgba(240, 82, 82, 0.14);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+/* 2. Alabaster Daylight (Crisp Porcelain Light) */
+[data-theme="alabaster-light"] {
+  --is-light: 1;
+  --bg-canvas: #F4F6F9;
+  --bg-sidebar: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #F0F3F8;
+  --bg-surface-hover: #E7EDF5;
+  --bg-input: #F8FAFC;
+  --bg-overlay: rgba(15, 23, 42, 0.45);
+
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  --accent: #0E6CE8;
+  --accent-hover: #0B5CC7;
+  --accent-soft: rgba(14, 108, 232, 0.10);
+  --accent-contrast: #FFFFFF;
+
+  --success: #15803D;
+  --success-soft: rgba(21, 128, 61, 0.10);
+  --warning: #B45309;
+  --warning-soft: rgba(180, 83, 9, 0.10);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.10);
+
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.14);
+}
+
+/* 3. Sage Mint (Botanical Eye-Care Light) */
+[data-theme="sage-mint"] {
+  --is-light: 1;
+  --bg-canvas: #EDF6F2;
+  --bg-sidebar: #F7FCF9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #E6F3ED;
+  --bg-surface-hover: #D9ECE3;
+  --bg-input: #F4FAF7;
+  --bg-overlay: rgba(12, 34, 26, 0.45);
+
+  --border-subtle: rgba(13, 148, 136, 0.14);
+  --border-strong: rgba(13, 148, 136, 0.26);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --text-primary: #0E2A22;
+  --text-secondary: #396154;
+  --text-muted: #5B8175;
+
+  --accent: #0D9488;
+  --accent-hover: #0F766E;
+  --accent-soft: rgba(13, 148, 136, 0.12);
+  --accent-contrast: #FFFFFF;
+
+  --success: #15803D;
+  --success-soft: rgba(21, 128, 61, 0.11);
+  --warning: #B45309;
+  --warning-soft: rgba(180, 83, 9, 0.11);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.10);
+
+  --shadow-sm: 0 1px 4px rgba(14, 42, 34, 0.06);
+  --shadow-md: 0 8px 22px rgba(14, 42, 34, 0.08);
+  --shadow-lg: 0 20px 44px rgba(14, 42, 34, 0.15);
+}
+
+/* 4. Warm Sand (Editorial Sunset Paper) */
+[data-theme="warm-sand"] {
+  --is-light: 1;
+  --bg-canvas: #F6F1E9;
+  --bg-sidebar: #FCF9F4;
+  --bg-surface: #FFFDF9;
+  --bg-surface-2: #EFE7DA;
+  --bg-surface-hover: #E6DAC8;
+  --bg-input: #FAF6F0;
+  --bg-overlay: rgba(36, 25, 16, 0.45);
+
+  --border-subtle: rgba(120, 82, 48, 0.13);
+  --border-strong: rgba(120, 82, 48, 0.24);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --text-primary: #261C14;
+  --text-secondary: #635042;
+  --text-muted: #867160;
+
+  --accent: #C85D25;
+  --accent-hover: #AE4D1B;
+  --accent-soft: rgba(200, 93, 37, 0.12);
+  --accent-contrast: #FFFFFF;
+
+  --success: #1E7E45;
+  --success-soft: rgba(30, 126, 69, 0.11);
+  --warning: #B45309;
+  --warning-soft: rgba(180, 83, 9, 0.11);
+  --danger: #C93030;
+  --danger-soft: rgba(201, 48, 48, 0.10);
+
+  --shadow-sm: 0 1px 4px rgba(38, 28, 20, 0.06);
+  --shadow-md: 0 8px 22px rgba(38, 28, 20, 0.08);
+  --shadow-lg: 0 20px 44px rgba(38, 28, 20, 0.15);
+}
+
+/* 5. Rose Quartz (Pastel Pearl Blush) */
+[data-theme="rose-quartz"] {
+  --is-light: 1;
+  --bg-canvas: #FBF2F5;
+  --bg-sidebar: #FFF9FB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-2: #F6E6EC;
+  --bg-surface-hover: #EDD5DF;
+  --bg-input: #FDF6F8;
+  --bg-overlay: rgba(42, 20, 30, 0.45);
+
+  --border-subtle: rgba(190, 56, 102, 0.13);
+  --border-strong: rgba(190, 56, 102, 0.24);
+  --top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+  --text-primary: #2C1620;
+  --text-secondary: #6B4757;
+  --text-muted: #8F6A7B;
+
+  --accent: #C93B6B;
+  --accent-hover: #AE2D59;
+  --accent-soft: rgba(201, 59, 107, 0.11);
+  --accent-contrast: #FFFFFF;
+
+  --success: #15803D;
+  --success-soft: rgba(21, 128, 61, 0.10);
+  --warning: #B45309;
+  --warning-soft: rgba(180, 83, 9, 0.10);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.10);
+
+  --shadow-sm: 0 1px 4px rgba(44, 22, 32, 0.06);
+  --shadow-md: 0 8px 22px rgba(44, 22, 32, 0.08);
+  --shadow-lg: 0 20px 44px rgba(44, 22, 32, 0.14);
+}
+
+/* 6. Royal Brass (Executive Charcoal & Brushed 24K Gold) */
+[data-theme="royal-brass"] {
+  --is-light: 0;
+  --bg-canvas: #100F0D;
+  --bg-sidebar: #151310;
+  --bg-surface: #1C1915;
+  --bg-surface-2: #25211B;
+  --bg-surface-hover: #2E2921;
+  --bg-input: #13110E;
+  --bg-overlay: rgba(8, 7, 5, 0.76);
+
+  --border-subtle: rgba(212, 168, 67, 0.15);
+  --border-strong: rgba(212, 168, 67, 0.28);
+  --top-highlight: inset 0 1px 0 rgba(255, 236, 186, 0.06);
+
+  --text-primary: #F5EFE3;
+  --text-secondary: #B8AD99;
+  --text-muted: #837A6B;
+
+  --accent: #D4A843;
+  --accent-hover: #E3B957;
+  --accent-soft: rgba(212, 168, 67, 0.14);
+  --accent-contrast: #14110B;
+
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.13);
+  --warning: #F59E0B;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.66);
+}
+
+/* 7. Nordic Frost (Arctic Midnight Steel & Glacier Blue) */
+[data-theme="nordic-frost"] {
+  --is-light: 0;
+  --bg-canvas: #0B121D;
+  --bg-sidebar: #0F1827;
+  --bg-surface: #152134;
+  --bg-surface-2: #1C2B42;
+  --bg-surface-hover: #233550;
+  --bg-input: #0D1624;
+  --bg-overlay: rgba(5, 10, 18, 0.74);
+
+  --border-subtle: rgba(125, 211, 252, 0.13);
+  --border-strong: rgba(125, 211, 252, 0.25);
+  --top-highlight: inset 0 1px 0 rgba(186, 230, 253, 0.06);
+
+  --text-primary: #EBF5FF;
+  --text-secondary: #9BB4CE;
+  --text-muted: #6C86A3;
+
+  --accent: #38BDF8;
+  --accent-hover: #5CCBFA;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-contrast: #07131E;
+
+  --success: #22C55E;
+  --success-soft: rgba(34, 197, 94, 0.13);
+  --warning: #F59E0B;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.64);
+}
+
+/* 8. Deep Ocean (Abyssal Marine & Seafoam Emerald) */
+[data-theme="deep-ocean"] {
+  --is-light: 0;
+  --bg-canvas: #071318;
+  --bg-sidebar: #0B1A20;
+  --bg-surface: #10232B;
+  --bg-surface-2: #162E38;
+  --bg-surface-hover: #1D3A46;
+  --bg-input: #08171D;
+  --bg-overlay: rgba(3, 10, 13, 0.76);
+
+  --border-subtle: rgba(45, 212, 191, 0.14);
+  --border-strong: rgba(45, 212, 191, 0.26);
+  --top-highlight: inset 0 1px 0 rgba(153, 246, 228, 0.06);
+
+  --text-primary: #E6F7F5;
+  --text-secondary: #8FB4B0;
+  --text-muted: #5F8582;
+
+  --accent: #14B8A6;
+  --accent-hover: #2DD4BF;
+  --accent-soft: rgba(20, 184, 166, 0.15);
+  --accent-contrast: #051A18;
+
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --warning: #FBBF24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.46);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.64);
+}

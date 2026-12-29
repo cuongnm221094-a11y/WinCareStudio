@@ -1,0 +1,71 @@
+name: Build, Test & Release (Windows x64)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Security & Unit Tests
+        run: dotnet test tests/WinCare.Tests/WinCare.Tests.csproj -c Release --verbosity normal
+
+      - name: Publish Portable (Framework-Dependent, ~1 MB)
+        run: |
+          dotnet publish src/WinCare.Desktop/WinCare.Desktop.csproj -c Release -r win-x64 --self-contained false -o dist/portable
+          Compress-Archive -Path dist/portable/* -DestinationPath dist/WinCareStudio_win-x64_Portable.zip -Force
+
+      - name: Publish Standalone (Self-Contained, Zero Dependencies)
+        run: |
+          dotnet publish src/WinCare.Desktop/WinCare.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o dist/standalone
+          Compress-Archive -Path dist/standalone/* -DestinationPath dist/WinCareStudio_win-x64_Standalone.zip -Force
+
+      - name: Generate SHA-256 Checksums
+        shell: pwsh
+        run: |
+          $files = @(
+            "dist/WinCareStudio_win-x64_Portable.zip",
+            "dist/WinCareStudio_win-x64_Standalone.zip",
+            "dist/portable/WinCareStudio.exe"
+          )
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            "$h  $(Split-Path $f -Leaf)"
+          }
+          $lines | Set-Content -Encoding utf8 dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinCareStudio-win-x64
+          path: |
+            dist/WinCareStudio_win-x64_Portable.zip
+            dist/WinCareStudio_win-x64_Standalone.zip
+            dist/SHA256SUMS.txt
+
+      - name: Create GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/WinCareStudio_win-x64_Portable.zip
+            dist/WinCareStudio_win-x64_Standalone.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

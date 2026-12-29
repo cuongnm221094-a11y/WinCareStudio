@@ -1,0 +1,175 @@
+import { rpc } from "../bridge.js";
+import { drawPingChart } from "../charts.js";
+import { escapeHtml } from "../i18n.js";
+
+let pingHistory = [];
+let pingTimer = null;
+
+export function stopNetworkPingLoop() {
+  if (pingTimer) {
+    clearInterval(pingTimer);
+    pingTimer = null;
+  }
+}
+
+export async function renderNetworkView(container, ctx) {
+  const isVi = ctx.lang === "vi";
+  stopNetworkPingLoop();
+
+  const [adapters, presets] = await Promise.all([
+    rpc("network.adapters"),
+    rpc("network.presets")
+  ]);
+
+  const activeAdapter = adapters[0]?.name || "Ethernet";
+
+  container.innerHTML = `
+    <div class="view-container">
+      <div class="grid-2">
+        <!-- DNS Switcher & Adapter Specs -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🌐 ${isVi ? "Card Mạng & Đổi DNS An Toàn 1-Click" : "Network Adapter & Safe 1-Click DNS"}</div>
+              <div class="card-desc">${isVi ? "Thực thi bằng ArgumentList (chống command injection tên card mạng)" : "Uses validated ArgumentList execution (zero netsh command injection)"}</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnFlushNet">♻️ ${isVi ? "Reset DNS / Winsock" : "Flush Stack"}</button>
+          </div>
+
+          <div>
+            <label class="field-label">${isVi ? "Chọn Card Mạng Đang Dùng" : "Active Network Adapter"}</label>
+            <select class="select" id="selNetAdapter">
+              ${adapters.length > 0
+                ? adapters.map((a) => `<option value="${escapeHtml(a.name)}">${escapeHtml(a.name)} — ${escapeHtml(a.ipV4)} (${a.speedMbps} Mbps)</option>`).join("")
+                : `<option value="Ethernet">Ethernet (Default)</option>`}
+            </select>
+          </div>
+
+          ${adapters[0] ? `
+            <div class="kv-grid">
+              <div class="kv-k">IPv4 / Gateway</div>
+              <div class="kv-v mono">${escapeHtml(adapters[0].ipV4)} / ${escapeHtml(adapters[0].gateway)}</div>
+              <div class="kv-k">MAC Address</div>
+              <div class="kv-v mono">${escapeHtml(adapters[0].macAddress)}</div>
+              <div class="kv-k">${isVi ? "DNS hiện tại" : "Current DNS"}</div>
+              <div class="kv-v mono">${adapters[0].dnsServers.length ? escapeHtml(adapters[0].dnsServers.join(", ")) : "DHCP Auto"}</div>
+            </div>
+          ` : ""}
+
+          <div class="list-stack">
+            ${presets.map((p) => `
+              <div class="list-row">
+                <div class="row-main">
+                  <div class="row-title">
+                    <span>${escapeHtml(p.name)}</span>
+                    <span class="badge badge-accent">${escapeHtml(p.tag)}</span>
+                  </div>
+                  <div class="row-sub mono">${p.primaryV4 ? `${p.primaryV4} • ${p.secondaryV4}` : "Automatic ISP DHCP"}</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-dns-preset="${p.id}">${isVi ? "Áp dụng" : "Apply"}</button>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- Real-Time Ping Oscilloscope -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📡 ${isVi ? "Đo Độ Trễ Mạng (Live Ping & Jitter)" : "Live Ping & Jitter Monitor"}</div>
+              <div class="card-desc">${isVi ? "Kiểm tra ổn định đường truyền thực tế tới Cloudflare, Google hoặc máy chủ game" : "Real-time round-trip latency and packet loss monitor"}</div>
+            </div>
+            <span class="badge badge-success mono" id="pingLatestBadge">Ready</span>
+          </div>
+
+          <div class="input-row">
+            <input type="text" class="input mono" id="inpPingHost" value="1.1.1.1" placeholder="1.1.1.1 / 8.8.8.8 / google.com" />
+            <button type="button" class="btn btn-primary" id="btnStartPing">${isVi ? "Bắt đầu đo" : "Start Ping"}</button>
+            <button type="button" class="btn" id="btnStopPing" disabled>${isVi ? "Dừng" : "Stop"}</button>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${["1.1.1.1", "8.8.8.8", "9.9.9.9", "github.com"].map((h) => `<button type="button" class="btn btn-sm" data-quick-host="${h}">${h}</button>`).join("")}
+          </div>
+
+          <canvas id="pingCanvas" class="ping-canvas"></canvas>
+
+          <div class="grid-3">
+            <div class="list-row" style="flex-direction:column;align-items:flex-start;gap:2px;">
+              <span class="mini-stat-label">${isVi ? "Trung bình (Avg)" : "Average"}</span>
+              <span class="mini-stat-value mono" id="pingAvg">-- ms</span>
+            </div>
+            <div class="list-row" style="flex-direction:column;align-items:flex-start;gap:2px;">
+              <span class="mini-stat-label">${isVi ? "Thấp / Cao" : "Min / Max"}</span>
+              <span class="mini-stat-value mono" id="pingMinMax">-- / --</span>
+            </div>
+            <div class="list-row" style="flex-direction:column;align-items:flex-start;gap:2px;">
+              <span class="mini-stat-label">${isVi ? "Mất gói (Loss)" : "Packet Loss"}</span>
+              <span class="mini-stat-value mono" id="pingLoss">0%</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+
+  drawPingChart(document.getElementById("pingCanvas"), pingHistory);
+
+  const runSinglePing = async () => {
+    const host = document.getElementById("inpPingHost")?.value?.trim();
+    if (!host) return;
+    const res = await rpc("network.ping", { host });
+    pingHistory.push(res);
+    if (pingHistory.length > 30) pingHistory.shift();
+
+    const canvas = document.getElementById("pingCanvas");
+    if (!canvas) { stopNetworkPingLoop(); return; }
+    drawPingChart(canvas, pingHistory);
+
+    const badge = document.getElementById("pingLatestBadge");
+    if (badge) {
+      badge.textContent = res.success ? `${res.roundtripMs} ms` : res.status;
+      badge.className = `badge mono ${res.success ? "badge-success" : "badge-danger"}`;
+    }
+
+    const okSamples = pingHistory.filter((x) => x.success).map((x) => x.roundtripMs);
+    const lossPct = Math.round(((pingHistory.length - okSamples.length) / pingHistory.length) * 100);
+    if (okSamples.length > 0) {
+      const avg = Math.round(okSamples.reduce((a, b) => a + b, 0) / okSamples.length);
+      document.getElementById("pingAvg").textContent = `${avg} ms`;
+      document.getElementById("pingMinMax").textContent = `${Math.min(...okSamples)} / ${Math.max(...okSamples)} ms`;
+    }
+    document.getElementById("pingLoss").textContent = `${lossPct}%`;
+  };
+
+  document.getElementById("btnStartPing").onclick = async () => {
+    pingHistory = [];
+    document.getElementById("btnStartPing").disabled = true;
+    document.getElementById("btnStopPing").disabled = false;
+    await runSinglePing();
+    pingTimer = setInterval(runSinglePing, 1400);
+  };
+
+  document.getElementById("btnStopPing").onclick = () => {
+    stopNetworkPingLoop();
+    document.getElementById("btnStartPing").disabled = false;
+    document.getElementById("btnStopPing").disabled = true;
+  };
+
+  container.querySelectorAll("[data-quick-host]").forEach((b) => {
+    b.onclick = () => { document.getElementById("inpPingHost").value = b.dataset.quickHost; };
+  });
+
+  container.querySelectorAll("[data-dns-preset]").forEach((b) => {
+    b.onclick = async () => {
+      const adapter = document.getElementById("selNetAdapter").value || activeAdapter;
+      const res = await rpc("network.setDns", { adapter, presetId: b.dataset.dnsPreset });
+      ctx.toast(res.message, res.success ? "success" : "error");
+    };
+  });
+
+  document.getElementById("btnFlushNet").onclick = async () => {
+    const res = await rpc("network.flush");
+    ctx.toast(res.message, res.success ? "success" : "error");
+  };
+}
