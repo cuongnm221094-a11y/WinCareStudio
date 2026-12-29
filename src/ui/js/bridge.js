@@ -4,6 +4,7 @@
  *  - Inside Preview Server: HTTP POST /api/rpc on 127.0.0.1
  */
 const pending = new Map();
+const hostListeners = new Map();
 let seq = 1;
 
 const isWebView2 = typeof window !== "undefined" && !!(window.chrome && window.chrome.webview);
@@ -12,6 +13,11 @@ if (isWebView2) {
   window.chrome.webview.addEventListener("message", (event) => {
     try {
       const msg = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+      if (msg && msg.event) {
+        const list = hostListeners.get(msg.event);
+        if (list) list.forEach((fn) => fn(msg));
+        return;
+      }
       if (msg && msg.id && pending.has(msg.id)) {
         const { resolve, reject } = pending.get(msg.id);
         pending.delete(msg.id);
@@ -22,6 +28,12 @@ if (isWebView2) {
       console.error("WebView2 IPC parse error:", err);
     }
   });
+}
+
+export function onHostEvent(eventName, handler) {
+  if (!hostListeners.has(eventName)) hostListeners.set(eventName, new Set());
+  hostListeners.get(eventName).add(handler);
+  return () => hostListeners.get(eventName)?.delete(handler);
 }
 
 export async function rpc(method, params = {}) {

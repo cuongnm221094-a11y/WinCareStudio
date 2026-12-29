@@ -178,4 +178,32 @@ Notepad++                Notepad++.Notepad++          8.7.5                     
         Assert.Equal("Daum.PotPlayer", parsed[1].WingetId);
         Assert.Equal("Notepad++.Notepad++", parsed[2].WingetId);
     }
+
+    [Fact]
+    public void HudTelemetry_HasExactWin32DwmStructSizeAndClampsSettings()
+    {
+        // Exact documented Windows SDK dwmapi.h DWM_TIMING_INFO size with Pack=1 is 292 bytes
+        Assert.Equal(292, System.Runtime.InteropServices.Marshal.SizeOf<HudTelemetryService.DWM_TIMING_INFO>());
+
+        var normalized = PreferencesStore.NormalizeHud(new WinCare.Core.Models.HudOverlaySettings(
+            Enabled: true,
+            Position: "invalid-corner",
+            Style: "unknown-style",
+            BackgroundOpacity: 250,
+            Scale: 5.0,
+            RefreshIntervalMs: 50));
+
+        Assert.Equal("top-left", normalized.Position);
+        Assert.Equal("afterburner", normalized.Style);
+        Assert.Equal(95, normalized.BackgroundOpacity);
+        Assert.Equal(1.35, normalized.Scale);
+        Assert.Equal(250, normalized.RefreshIntervalMs);
+
+        using var hudSvc = new HudTelemetryService();
+        var sample = hudSvc.Sample();
+        Assert.True(sample.RamTotalGb > 0);
+        Assert.InRange(sample.CpuUsagePercent, 0, 100);
+        Assert.InRange(sample.GpuUsagePercent, 0, 100);
+        Assert.True(sample.DisplayRefreshHz >= 24);
+    }
 }

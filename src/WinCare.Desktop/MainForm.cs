@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -15,10 +17,19 @@ namespace WinCare.Desktop;
 public sealed class MainForm : Form
 {
     private const string VirtualHostName = "app.wincare.local";
+    private const int WmHotKey = 0x0312;
+    private const int HudHotKeyId = 0x5743;
+    private const uint ModControl = 0x0002;
+    private const uint ModShift = 0x0004;
+    private const uint ModNoRepeat = 0x4000;
+    private const uint VkO = 0x4F;
+
     private readonly RpcDispatcher _dispatcher;
     private readonly WebView2 _webView;
     private readonly NotifyIcon _trayIcon;
+    private readonly OsdOverlayForm _osdOverlay;
     private readonly System.Windows.Forms.Timer _autoRamTimer;
+    private ToolStripMenuItem? _trayHudItem;
     private DateTimeOffset _lastAutoRescue = DateTimeOffset.MinValue;
     private bool _exiting;
 
@@ -41,6 +52,11 @@ public sealed class MainForm : Form
         };
         Controls.Add(_webView);
 
+        _osdOverlay = new OsdOverlayForm(
+            _dispatcher.HudTelemetry,
+            _dispatcher.Preferences.GetHudSettings(),
+            OnHudCustomDragged);
+
         _trayIcon = BuildTrayIcon();
 
         // 24/7 Background Auto-RAM Rescue Watchdog (checks every 20s, 3-min cooldown)
@@ -48,14 +64,48 @@ public sealed class MainForm : Form
         _autoRamTimer.Tick += (_, _) => RunAutoRamWatchdogTick();
         _autoRamTimer.Start();
 
-        Load += async (_, _) => await InitializeWebViewAsync();
+        Load += async (_, _) =>
+        {
+            var initialHud = _dispatcher.Preferences.GetHudSettings();
+            if (initialHud.Enabled)
+            {
+                _osdOverlay.ApplySettings(initialHud);
+            }
+            UpdateTrayHudLabel(initialHud.Enabled);
+            await InitializeWebViewAsync();
+        };
         FormClosing += OnFormClosing;
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        try
+        {
+            // Global shortcut Ctrl + Shift + O toggles OSD HUD from any app or game
+            RegisterHotKey(Handle, HudHotKeyId, ModControl | ModShift | ModNoRepeat, VkO);
+        }
+        catch { }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WmHotKey && m.WParam.ToInt32() == HudHotKeyId)
+        {
+            ToggleHudOverlay();
+            return;
+        }
+        base.WndProc(ref m);
     }
 
     private NotifyIcon BuildTrayIcon()
     {
         var menu = new ContextMenuStrip();
         menu.Items.Add("Mở WinCare Studio", null, (_, _) => RestoreFromTray());
+
+        _trayHudItem = new ToolStripMenuItem("Bật Bảng Theo Dõi HUD (Ctrl+Shift+O)", null, (_, _) => ToggleHudOverlay());
+        menu.Items.Add(_trayHudItem);
+
         menu.Items.Add("Giải phóng RAM ngay", null, (_, _) =>
         {
             var res = _dispatcher.Telemetry.ReclaimRam(isAuto: false);
@@ -77,6 +127,41 @@ public sealed class MainForm : Form
         };
         tray.DoubleClick += (_, _) => RestoreFromTray();
         return tray;
+    }
+
+    private void UpdateTrayHudLabel(bool enabled)
+    {
+        if (_trayHudItem == null) return;
+        _trayHudItem.Text = enabled
+            ? "✓ Tắt Bảng Theo Dõi HUD (Ctrl+Shift+O)"
+            : "Bật Bảng Theo Dõi HUD (Ctrl+Shift+O)";
+    }
+
+    private HudOverlaySettings ToggleHudOverlay()
+    {
+        var current = _dispatcher.Preferences.GetHudSettings();
+        var updated = _dispatcher.Preferences.SaveHudSettings(current with { Enabled = !current.Enabled });
+        _osdOverlay.ApplySettings(updated);
+        UpdateTrayHudLabel(updated.Enabled);
+        NotifyWebViewHudChanged(updated);
+        return updated;
+    }
+
+    private void OnHudCustomDragged(int x, int y)
+    {
+        var current = _dispatcher.Preferences.GetHudSettings();
+        var updated = _dispatcher.Preferences.SaveHudSettings(current with { Position = "custom", CustomX = x, CustomY = y });
+        NotifyWebViewHudChanged(updated);
+    }
+
+    private void NotifyWebViewHudChanged(HudOverlaySettings hud)
+    {
+        try
+        {
+            var payload = JsonSerializer.Serialize(new { @event = "hud.changed", hud }, RpcDispatcher.JsonOptions);
+            _webView.CoreWebView2?.PostWebMessageAsJson(payload);
+        }
+        catch { }
     }
 
     private async Task InitializeWebViewAsync()
@@ -169,6 +254,25 @@ public sealed class MainForm : Form
                 ApplyImmersiveDarkTitleBar(!isLight);
                 resp = new RpcResponse(req.Id, true, new { applied = true });
             }
+            else if (req.Method == "hud.saveSettings")
+            {
+                var incoming = req.Params.HasValue
+                    ? req.Params.Value.Deserialize<HudOverlaySettings>(RpcDispatcher.JsonOptions)
+                    : null;
+                var saved = _dispatcher.Preferences.SaveHudSettings(incoming ?? _dispatcher.Preferences.GetHudSettings());
+                _osdOverlay.ApplySettings(saved);
+                UpdateTrayHudLabel(saved.Enabled);
+                resp = new RpcResponse(req.Id, true, saved);
+            }
+            else if (req.Method == "hud.toggle")
+            {
+                var toggled = ToggleHudOverlay();
+                resp = new RpcResponse(req.Id, true, toggled);
+            }
+            else if (req.Method == "ui.relaunchAdmin")
+            {
+                resp = HandleRelaunchAsAdmin(req.Id);
+            }
             else
             {
                 resp = await Task.Run(() => _dispatcher.DispatchAsync(req));
@@ -184,6 +288,34 @@ public sealed class MainForm : Form
                 var err = JsonSerializer.Serialize(new RpcResponse(req.Id, false, Error: ex.Message), RpcDispatcher.JsonOptions);
                 _webView.CoreWebView2?.PostWebMessageAsJson(err);
             }
+        }
+    }
+
+    private RpcResponse HandleRelaunchAsAdmin(string id)
+    {
+        if (SafeProcessRunner.IsCurrentProcessAdministrator())
+            return new RpcResponse(id, true, new OperationResult(true, "WinCare Studio đã đang chạy với quyền Administrator."));
+
+        var exePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+            return new RpcResponse(id, true, new OperationResult(false, "Không xác định được đường dẫn tệp thực thi."));
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exePath,
+                Arguments = "--relaunch",
+                UseShellExecute = true,
+                Verb = "runas"
+            });
+            _exiting = true;
+            BeginInvoke(() => Application.Exit());
+            return new RpcResponse(id, true, new OperationResult(true, "Đang khởi chạy lại WinCare Studio với quyền Administrator..."));
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == SafeProcessRunner.UacCancelledExitCode)
+        {
+            return new RpcResponse(id, true, new OperationResult(false, "Bạn đã hủy xác nhận quyền Administrator (UAC)."));
         }
     }
 
@@ -233,7 +365,10 @@ public sealed class MainForm : Form
             return;
         }
 
+        try { UnregisterHotKey(Handle, HudHotKeyId); } catch { }
         _autoRamTimer.Stop();
+        _osdOverlay.Dispose();
+        _dispatcher.HudTelemetry.Dispose();
         _trayIcon.Visible = false;
         _trayIcon.Dispose();
     }
@@ -250,4 +385,10 @@ public sealed class MainForm : Form
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 }

@@ -360,6 +360,43 @@ public sealed record AssistantQuickAction(
     string LabelVi,
     string LabelEn);
 
+public sealed record HudOverlaySettings(
+    bool Enabled = false,
+    string Position = "top-left",
+    string Style = "afterburner",
+    int BackgroundOpacity = 62,
+    double Scale = 1.0,
+    bool ClickThrough = true,
+    bool ShowCpu = true,
+    bool ShowGpu = true,
+    bool ShowRam = true,
+    bool ShowFps = true,
+    bool ShowFrametimeGraph = true,
+    int RefreshIntervalMs = 500,
+    int CustomX = 16,
+    int CustomY = 16);
+
+public sealed record HudTelemetrySample(
+    double CpuUsagePercent,
+    double? CpuTempC,
+    double GpuUsagePercent,
+    double? GpuTempC,
+    double GpuVramUsedGb,
+    double GpuVramTotalGb,
+    int? GpuClockMhz,
+    string GpuSource,
+    double RamUsedGb,
+    double RamTotalGb,
+    double RamPercent,
+    double Fps,
+    double OnePercentLowFps,
+    double FrametimeMs,
+    int DisplayRefreshHz,
+    string FpsSource,
+    string ActiveProcessName,
+    IReadOnlyList<double> FrametimeHistoryMs,
+    DateTimeOffset CapturedAt);
+
 public sealed record AppPreferences(
     string Theme,
     string Language,
@@ -368,7 +405,8 @@ public sealed record AppPreferences(
     bool AutoRamRescue,
     int AutoRamThresholdPercent,
     bool SsdWearProtection,
-    DateTimeOffset? UpdateSnoozedUntil);
+    DateTimeOffset? UpdateSnoozedUntil,
+    HudOverlaySettings? Hud = null);
 
 public sealed record RpcRequest(
     string Id,

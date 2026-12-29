@@ -16,6 +16,7 @@ public sealed class SystemTelemetryService
 {
     private readonly PreferencesStore _prefs;
     private readonly AuditLogger _audit;
+    private readonly HudTelemetryService? _hudTelemetry;
     private readonly object _cacheLock = new();
 
     private StaticHardwareCache? _staticCache;
@@ -32,18 +33,34 @@ public sealed class SystemTelemetryService
         IReadOnlyList<DiskHealthInfo> Disks,
         BatteryStatus Battery);
 
-    public SystemTelemetryService(PreferencesStore prefs, AuditLogger audit)
+    public SystemTelemetryService(PreferencesStore prefs, AuditLogger audit, HudTelemetryService? hudTelemetry = null)
     {
         _prefs = prefs;
         _audit = audit;
+        _hudTelemetry = hudTelemetry;
     }
 
     public SystemSnapshot GetSnapshot(bool forceRefreshHardware = false)
     {
         var hw = GetOrRefreshStaticCache(forceRefreshHardware);
         var (ramUsedGb, ramTotalGb, ramPercent, standbyMb) = ReadMemoryMetrics();
-        var cpuUsage = ReadCpuUsagePercent();
-        var (gpuTemp, gpuLoad, gpuVramUsed) = ReadGpuLiveMetrics(hw.GpuVramTotalGb);
+        var cpuUsage = _hudTelemetry != null ? _hudTelemetry.ReadFastCpuUsagePercent() : ReadCpuUsagePercent();
+        double gpuTemp;
+        double gpuLoad;
+        double gpuVramUsed;
+        double gpuVramTotal = hw.GpuVramTotalGb;
+        if (_hudTelemetry != null)
+        {
+            var g = _hudTelemetry.GetLatestGpuReading(hw.GpuVramTotalGb);
+            gpuLoad = g.LoadPercent;
+            gpuTemp = g.TempC ?? 0;
+            gpuVramUsed = g.VramUsedGb;
+            if (g.VramTotalGb > 0.1) gpuVramTotal = g.VramTotalGb;
+        }
+        else
+        {
+            (gpuTemp, gpuLoad, gpuVramUsed) = ReadGpuLiveMetrics(hw.GpuVramTotalGb);
+        }
         var stats = _prefs.GetStats();
 
         var healthScore = ComputeHealthScore(ramPercent, hw.Disks, stats);
@@ -68,7 +85,7 @@ public sealed class SystemTelemetryService
             GpuTempC: Math.Round(gpuTemp, 1),
             GpuLoadPercent: Math.Round(gpuLoad, 1),
             GpuVramUsedGb: Math.Round(gpuVramUsed, 2),
-            GpuVramTotalGb: Math.Round(hw.GpuVramTotalGb, 1),
+            GpuVramTotalGb: Math.Round(gpuVramTotal, 1),
             Battery: hw.Battery with { ActivePowerMode = _activePowerMode },
             Disks: hw.Disks,
             Stats: stats,

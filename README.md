@@ -1,14 +1,14 @@
-# WinCare Studio v1.1.0
+# WinCare Studio v1.2.0
 
-**Bộ công cụ Chăm sóc Windows, Bảo mật Két AES-256-GCM, Cứu ổ C Zalo & Kỹ thuật IT Pro — Hợp nhất tinh hoa từ HyperLis & PC Care Pro với kiến trúc viết mới hoàn toàn và rà soát bảo mật nghiêm ngặt.**
+**Bộ công cụ Chăm sóc Windows, Overlay HUD (CPU/GPU/RAM/FPS), Bảo mật Két AES-256-GCM, Cứu ổ C Zalo & Kỹ thuật IT Pro — Hợp nhất tinh hoa từ HyperLis & PC Care Pro với kiến trúc viết mới hoàn toàn và rà soát bảo mật nghiêm ngặt.**
 
 ## Kiến Trúc & Công Nghệ
 - **Core Engine (`src/WinCare.Core`)**: `.NET 8` C#, thực thi 100% cục bộ, `SafeProcessRunner` dùng duy nhất `ArgumentList` (triệt tiêu 100% lỗi Command Injection) kèm tự nâng quyền UAC an toàn khi cần thao tác quản trị mạng.
-- **Windows Desktop Shell (`src/WinCare.Desktop`)**: Native Windows x64 GUI (`WinForms + Microsoft.Web.WebView2`), giao tiếp qua **IPC `WebMessageReceived` (0 cổng mạng TCP mở trên Windows)**, Khay hệ thống mở < 0.02s, Tự cứu RAM 24/7 bằng Win32 API gốc (không đóng gói `.exe` bên thứ 3).
+- **Windows Desktop Shell (`src/WinCare.Desktop`)**: Native Windows x64 GUI (`WinForms + Microsoft.Web.WebView2`), giao tiếp qua **IPC `WebMessageReceived` (0 cổng mạng TCP mở trên Windows)**, Khay hệ thống mở < 0.02s, Tự cứu RAM 24/7 bằng Win32 API gốc và **Bảng Overlay HUD 32-bit ARGB nổi trên mọi ứng dụng** (`Ctrl+Shift+O`, 0% tiêm DLL).
 - **Frontend UI (`src/ui`)**: HTML5 / CSS3 / ES2022 thuần tốc độ tức thì, **8 giao diện thiết kế cao cấp**, **Song ngữ Việt / Anh**, biểu đồ Canvas HiDPI (Health Gauge, CPU/RAM Sparklines, Squarified Treemap tương tác, Live Ping Oscilloscope), phím tắt `Ctrl+K` Command Palette và Nhật ký kiểm toán (Audit Drawer).
 
 ## 8 Phân Hệ Chính
-1. **Tổng Quan & RAM 24/7**: Chấm điểm sức khỏe `/100`, Tối ưu 1-Click, Tự cứu RAM gốc Win32, Theo dõi Pin/GPU/Nguồn & Chống mòn SSD (TRIM/LastAccess).
+1. **Tổng Quan, Overlay HUD & RAM 24/7**: Chấm điểm sức khỏe `/100`, **Bảng Theo Dõi Overlay HUD kiểu MSI Afterburner** (CPU `GetSystemTimes`, GPU `nvml.dll`/WinGPU, RAM, FPS & Frametime graph qua DXGI ETW / DWM — 3 giao diện, 4 góc/kéo thả, xuyên chuột, phím tắt toàn cục `Ctrl+Shift+O`), Tối ưu 1-Click, Tự cứu RAM gốc Win32, Theo dõi Pin/GPU/Nguồn & Chống mòn SSD.
 2. **Dọn Rác, Ổ Đĩa & Zalo**: Dọn sâu 14 nhóm an toàn (tự bảo vệ app đang mở, mặc định giữ Thùng rác), Chuyển trọn bộ Zalo C: → D:/E: giao dịch 5 bước qua NTFS Junction, Phân tích ổ đĩa Squarified Treemap & Quét trùng lặp 3-Stage SHA-256.
 3. **Két AES-256-GCM & Bản Quyền**: Mã hóa thư mục xác thực AES-256-GCM + PBKDF2-HMAC-SHA256 (310.000 vòng) + Mã khôi phục `WC-RK-...` sống sót sau khi cài lại Win; Bản quyền chính hãng (`slmgr` đã vá regex) & Sao lưu BitLocker.
 4. **Tối Ưu, Startup & UWP**: 12 tinh chỉnh an toàn có thể hoàn tác (không tắt Defender/SmartScreen/UAC), Quản lý Khởi động StartupApproved + sao lưu JSON, Gỡ Bloatware UWP có lớp bảo vệ lõi Windows.

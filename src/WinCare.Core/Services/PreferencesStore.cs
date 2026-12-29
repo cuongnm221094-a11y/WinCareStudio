@@ -29,7 +29,7 @@ public sealed class PreferencesStore
         _configPath = Path.Combine(dir, "config.json");
         _statsPath = Path.Combine(dir, "stats.json");
 
-        _prefs = LoadJson(_configPath, new AppPreferences(
+        var loaded = LoadJson(_configPath, new AppPreferences(
             Theme: "obsidian-slate",
             Language: "vi",
             MinimizeToTray: true,
@@ -37,7 +37,9 @@ public sealed class PreferencesStore
             AutoRamRescue: true,
             AutoRamThresholdPercent: 85,
             SsdWearProtection: true,
-            UpdateSnoozedUntil: null));
+            UpdateSnoozedUntil: null,
+            Hud: new HudOverlaySettings()));
+        _prefs = loaded with { Hud = NormalizeHud(loaded.Hud) };
 
         _stats = LoadJson(_statsPath, new StatsState());
     }
@@ -47,19 +49,57 @@ public sealed class PreferencesStore
         lock (_lock) return _prefs;
     }
 
-    public AppPreferences SavePreferences(AppPreferences prefs)
+    public HudOverlaySettings GetHudSettings()
     {
-        var clamped = prefs with
-        {
-            AutoRamThresholdPercent = Math.Clamp(prefs.AutoRamThresholdPercent, 65, 95),
-            Language = prefs.Language is "en" or "vi" ? prefs.Language : "vi"
-        };
+        lock (_lock) return _prefs.Hud ?? new HudOverlaySettings();
+    }
+
+    public HudOverlaySettings SaveHudSettings(HudOverlaySettings hud)
+    {
+        var clean = NormalizeHud(hud);
         lock (_lock)
         {
-            _prefs = clamped;
+            _prefs = _prefs with { Hud = clean };
             SaveJson(_configPath, _prefs);
         }
-        return clamped;
+        return clean;
+    }
+
+    public AppPreferences SavePreferences(AppPreferences prefs)
+    {
+        lock (_lock)
+        {
+            var clamped = prefs with
+            {
+                AutoRamThresholdPercent = Math.Clamp(prefs.AutoRamThresholdPercent, 65, 95),
+                Language = prefs.Language is "en" or "vi" ? prefs.Language : "vi",
+                Hud = NormalizeHud(prefs.Hud ?? _prefs.Hud)
+            };
+            _prefs = clamped;
+            SaveJson(_configPath, _prefs);
+            return clamped;
+        }
+    }
+
+    public static HudOverlaySettings NormalizeHud(HudOverlaySettings? hud)
+    {
+        var h = hud ?? new HudOverlaySettings();
+        var pos = h.Position is "top-left" or "top-right" or "bottom-left" or "bottom-right" or "custom"
+            ? h.Position
+            : "top-left";
+        var style = h.Style is "afterburner" or "glass" or "compact"
+            ? h.Style
+            : "afterburner";
+        return h with
+        {
+            Position = pos,
+            Style = style,
+            BackgroundOpacity = Math.Clamp(h.BackgroundOpacity, 0, 95),
+            Scale = Math.Round(Math.Clamp(h.Scale, 0.85, 1.35), 2),
+            RefreshIntervalMs = Math.Clamp(h.RefreshIntervalMs, 250, 2000),
+            CustomX = Math.Clamp(h.CustomX, 0, 7680),
+            CustomY = Math.Clamp(h.CustomY, 0, 4320)
+        };
     }
 
     public ProtectionStats GetStats()

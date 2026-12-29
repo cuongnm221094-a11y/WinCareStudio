@@ -9,9 +9,16 @@ internal static class Program
     private const string SingleInstanceMutexName = @"Local\WinCareStudio_SingleInstance_v1";
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
+        bool isRelaunch = args.Any(a => a.Equals("--relaunch", StringComparison.OrdinalIgnoreCase));
         using var mutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
+        if (!createdNew && isRelaunch)
+        {
+            try { createdNew = mutex.WaitOne(TimeSpan.FromSeconds(4)); }
+            catch (AbandonedMutexException) { createdNew = true; }
+        }
+
         if (!createdNew)
         {
             MessageBox.Show(

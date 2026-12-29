@@ -19,6 +19,7 @@ public sealed class RpcDispatcher
 
     public AuditLogger Audit { get; }
     public PreferencesStore Preferences { get; }
+    public HudTelemetryService HudTelemetry { get; }
     public SystemTelemetryService Telemetry { get; }
     public CleanerService Cleaner { get; }
     public ZaloMigrationService Zalo { get; }
@@ -37,7 +38,8 @@ public sealed class RpcDispatcher
     {
         Audit = new AuditLogger(customDataDirectory != null ? Path.Combine(customDataDirectory, "logs") : null);
         Preferences = new PreferencesStore(customDataDirectory);
-        Telemetry = new SystemTelemetryService(Preferences, Audit);
+        HudTelemetry = new HudTelemetryService();
+        Telemetry = new SystemTelemetryService(Preferences, Audit, HudTelemetry);
         Cleaner = new CleanerService(Preferences, Audit);
         Zalo = new ZaloMigrationService(Audit);
         Duplicates = new DuplicateFinderService(Audit);
@@ -137,6 +139,12 @@ public sealed class RpcDispatcher
                 "itpro.unattendXml" => new { xml = ItPro.GenerateSafeUnattendXml(DeserializeOrDefault<UnattendConfigRequest>(request.Params) ?? new("WINCARE-PC", "User", "en-US", "SE Asia Standard Time", true, true, true, true, false)) },
                 "itpro.oemDriver" => ItPro.GetOemDriverInfo(),
                 "itpro.exportDrivers" => await ItPro.ExportDriversDismAsync(GetString(request.Params, "targetFolder")),
+
+                // HUD Overlay (MSI Afterburner-style OSD)
+                "hud.getSettings" => Preferences.GetHudSettings(),
+                "hud.saveSettings" => Preferences.SaveHudSettings(DeserializeOrDefault<HudOverlaySettings>(request.Params) ?? Preferences.GetHudSettings()),
+                "hud.toggle" => Preferences.SaveHudSettings(Preferences.GetHudSettings() with { Enabled = !Preferences.GetHudSettings().Enabled }),
+                "hud.sample" => HudTelemetry.Sample(),
 
                 // Assistant, Preferences, Updater, Audit
                 "assistant.ask" => Assistant.Ask(GetString(request.Params, "question")),

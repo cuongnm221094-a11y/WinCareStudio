@@ -1,4 +1,4 @@
-import { rpc } from "./bridge.js";
+import { rpc, onHostEvent } from "./bridge.js";
 import { THEMES, DICT, escapeHtml } from "./i18n.js";
 import { drawSparkline } from "./charts.js";
 import { renderDashboardView } from "./views/dashboardView.js";
@@ -10,6 +10,23 @@ import { renderNetworkView, stopNetworkPingLoop } from "./views/networkView.js";
 import { renderItProView, setItProSubTab } from "./views/itproView.js";
 import { renderAssistantView } from "./views/assistantView.js";
 
+const DEFAULT_HUD = {
+  enabled: false,
+  position: "top-left",
+  style: "afterburner",
+  backgroundOpacity: 62,
+  scale: 1.0,
+  clickThrough: true,
+  showCpu: true,
+  showGpu: true,
+  showRam: true,
+  showFps: true,
+  showFrametimeGraph: true,
+  refreshIntervalMs: 500,
+  customX: 16,
+  customY: 16
+};
+
 const state = {
   route: "dashboard",
   lang: "vi",
@@ -20,7 +37,8 @@ const state = {
     startWithWindows: false,
     autoRamRescue: true,
     autoRamThresholdPercent: 85,
-    ssdWearProtection: true
+    ssdWearProtection: true,
+    hud: { ...DEFAULT_HUD }
   },
   snapshot: null,
   ramHistory: [],
@@ -28,6 +46,7 @@ const state = {
 };
 
 const COMMANDS = [
+  { labelVi: "Bật / Tắt Bảng Theo Dõi HUD Overlay (CPU/GPU/RAM/FPS — Ctrl+Shift+O)", labelEn: "Toggle OSD HUD Overlay (CPU/GPU/RAM/FPS — Ctrl+Shift+O)", key: "action:toggle-hud" },
   { labelVi: "Tổng Quan & Tự Cứu RAM 24/7", labelEn: "Overview & 24/7 Smart RAM", key: "nav:dashboard" },
   { labelVi: "Tối Ưu Toàn Diện 1-Click Ngay", labelEn: "Run 1-Click Safe Optimize Now", key: "action:quick-optimize" },
   { labelVi: "Giải Phóng RAM Ngay (Native Win32)", labelEn: "Reclaim RAM Now (Native Win32)", key: "action:reclaim-ram" },
@@ -44,7 +63,7 @@ const COMMANDS = [
   { labelVi: "Sửa Lỗi Máy In Mạng LAN 0x00000709 / 0x0000011b", labelEn: "Safe LAN Printer Fix (0x709 / 0x11b)", key: "nav:rescue:printer" },
   { labelVi: "Kiểm Soát Windows Update Thông Minh", labelEn: "Smart Windows Update Controller", key: "nav:rescue:update" },
   { labelVi: "Đổi DNS Cloudflare/Google & Đo Ping Trực Tiếp", labelEn: "DNS Switcher & Live Ping Monitor", key: "nav:network" },
-  { labelVi: "Kho Cài Nhanh WinGet (VC++, .NET, Zalo, 7-Zip)", labelEn: "WinGet App & Runtime Hub", key: "nav:itpro:apps" },
+  { labelVi: "Kho Cài Nhanh WinGet (75 Ứng Dụng + Tìm Trực Tiếp)", labelEn: "WinGet App & Runtime Hub (75+ Apps)", key: "nav:itpro:apps" },
   { labelVi: "Trình Tạo Cấu Hình Office ODT (XML)", labelEn: "Microsoft Office ODT XML Builder", key: "nav:itpro:office" },
   { labelVi: "Tra Cứu Driver OEM & Sao Lưu DISM", labelEn: "OEM Driver Lookup & DISM Backup", key: "nav:itpro:drivers" },
   { labelVi: "Unattend XML Studio (Cài Windows Tự Động)", labelEn: "Safe autounattend.xml Studio", key: "nav:itpro:unattend" },
@@ -178,7 +197,56 @@ async function runGlobalOptimize() {
   }
 }
 
+function syncHudTopbarButton() {
+  const btn = document.getElementById("btnToggleHud");
+  const label = document.getElementById("hudTopbarLabel");
+  const enabled = !!(state.prefs.hud && state.prefs.hud.enabled);
+  if (btn) {
+    btn.classList.toggle("btn-success", enabled);
+  }
+  if (label) {
+    label.textContent = enabled
+      ? (state.lang === "vi" ? "HUD: BẬT" : "HUD: ON")
+      : (state.lang === "vi" ? "HUD OSD" : "HUD OSD");
+  }
+}
+
+async function saveHudSettings(patch) {
+  const next = { ...DEFAULT_HUD, ...(state.prefs.hud || {}), ...patch };
+  try {
+    const saved = await rpc("hud.saveSettings", next);
+    state.prefs.hud = { ...DEFAULT_HUD, ...(saved || next) };
+  } catch (err) {
+    state.prefs.hud = next;
+    console.warn("hud.saveSettings failed:", err);
+  }
+  syncHudTopbarButton();
+  return state.prefs.hud;
+}
+
+async function toggleHud() {
+  try {
+    const updated = await rpc("hud.toggle");
+    state.prefs.hud = { ...DEFAULT_HUD, ...(updated || {}) };
+    syncHudTopbarButton();
+    const isVi = state.lang === "vi";
+    toast(
+      state.prefs.hud.enabled
+        ? (isVi ? "Đã bật Bảng Theo Dõi HUD ở góc màn hình (phím tắt toàn cục: Ctrl+Shift+O)." : "OSD HUD Overlay enabled (global hotkey: Ctrl+Shift+O).")
+        : (isVi ? "Đã tắt Bảng Theo Dõi HUD." : "OSD HUD Overlay disabled."),
+      "info"
+    );
+    if (state.route === "dashboard") await renderCurrentRoute();
+  } catch (err) {
+    toast(err.message || String(err), "error");
+  }
+}
+
 function handleQuickAction(actionId) {
+  if (actionId === "action:toggle-hud") {
+    toggleHud();
+    return;
+  }
   if (actionId === "action:quick-optimize") {
     runGlobalOptimize();
     return;
@@ -205,12 +273,15 @@ function getContext() {
   return {
     lang: state.lang,
     prefs: state.prefs,
+    hud: { ...DEFAULT_HUD, ...(state.prefs.hud || {}) },
     snapshot: state.snapshot,
     ramHistory: state.ramHistory,
     cpuHistory: state.cpuHistory,
     toast,
     applyTheme,
     updatePrefs,
+    saveHudSettings,
+    toggleHud,
     refreshSnapshot,
     runGlobalOptimize,
     handleQuickAction,
@@ -324,12 +395,24 @@ async function boot() {
   // Load saved preferences & warm telemetry
   try {
     const saved = await rpc("prefs.get");
-    if (saved) state.prefs = { ...state.prefs, ...saved };
+    if (saved) {
+      state.prefs = { ...state.prefs, ...saved, hud: { ...DEFAULT_HUD, ...(saved.hud || {}) } };
+    }
     state.lang = state.prefs.language || "vi";
   } catch { }
 
   await applyTheme(state.prefs.theme, false);
   applyTranslations();
+  syncHudTopbarButton();
+
+  // Sync HUD state if user toggles via global hotkey Ctrl+Shift+O or System Tray
+  onHostEvent("hud.changed", (msg) => {
+    if (msg && msg.hud) {
+      state.prefs.hud = { ...DEFAULT_HUD, ...msg.hud };
+      syncHudTopbarButton();
+      if (state.route === "dashboard") renderCurrentRoute();
+    }
+  });
 
   // Bind navigation
   document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -337,6 +420,9 @@ async function boot() {
   });
 
   // Topbar controls
+  const btnHud = document.getElementById("btnToggleHud");
+  if (btnHud) btnHud.onclick = toggleHud;
+
   document.getElementById("btnGlobalOptimize").onclick = runGlobalOptimize;
   document.getElementById("btnSidebarRestorePoint").onclick = async () => {
     const res = await rpc("rescue.restorePoint");
@@ -348,6 +434,7 @@ async function boot() {
     await updatePrefs({ language: state.lang });
     renderThemeDropdown();
     applyTranslations();
+    syncHudTopbarButton();
     await renderCurrentRoute();
   };
 
