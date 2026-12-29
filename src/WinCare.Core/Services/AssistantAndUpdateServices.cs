@@ -103,7 +103,7 @@ public sealed class AssistantService
 /// </summary>
 public sealed class UpdateVerifierService
 {
-    public const string CurrentVersion = "1.0.0";
+    public const string CurrentVersion = "1.1.0";
     private readonly PreferencesStore _prefs;
     private readonly AuditLogger _audit;
 
@@ -126,8 +126,8 @@ public sealed class UpdateVerifierService
             Latest: new UpdateManifest(
                 Version: CurrentVersion,
                 PublishedAt: "2026-12-29",
-                ReleaseNotesVi: "Phiên bản hợp nhất WinCare Studio v1.0.0 — An toàn, 0 lỗ hổng tiêm lệnh, Két AES-256-GCM, Chuyển Zalo NTFS Junction, Treemap & Bộ công cụ IT Pro.",
-                ReleaseNotesEn: "WinCare Studio v1.0.0 — Unified hardened release with AES-256-GCM Vault, Zalo Junction Migrator, Treemap Analyzer, Safe Printer Rescue & IT Pro Hub.",
+                ReleaseNotesVi: "WinCare Studio v1.1.0 — Sửa lỗi đổi DNS tự nâng quyền UAC + DNS tùy chỉnh, tự ưu tiên card đang có mạng, và mở rộng Kho App lên 75 ứng dụng WinGet + cài hàng loạt + tìm trực tiếp WinGet.",
+                ReleaseNotesEn: "WinCare Studio v1.1.0 — Fixed UAC-elevated DNS switching + Custom DNS, internet-first adapter sorting, and expanded Software Hub to 75 verified WinGet apps with batch install & live WinGet search.",
                 DownloadUrl: "https://github.com/cuongnm221094-a11y/WinCareStudio/releases/latest",
                 ExpectedSha256: "0000000000000000000000000000000000000000000000000000000000000000",
                 SizeBytes: 0));

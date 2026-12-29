@@ -118,13 +118,20 @@ public sealed class RpcDispatcher
                 // Network & DNS
                 "network.adapters" => Network.GetAdapters(),
                 "network.presets" => NetworkService.Presets,
-                "network.setDns" => await Network.ApplyDnsPresetAsync(GetString(request.Params, "adapter"), GetString(request.Params, "presetId")),
+                "network.setDns" => await Network.ApplyDnsPresetAsync(GetString(request.Params, "adapter"), GetString(request.Params, "presetId"), GetInt(request.Params, "interfaceIndex", 0)),
+                "network.setCustomDns" => await Network.ApplyCustomDnsAsync(
+                    GetString(request.Params, "adapter"),
+                    GetString(request.Params, "primaryV4"),
+                    GetString(request.Params, "secondaryV4"),
+                    GetInt(request.Params, "interfaceIndex", 0)),
                 "network.flush" => await Network.FlushNetworkStackAsync(),
                 "network.ping" => await Network.PingOnceAsync(GetString(request.Params, "host")),
 
                 // IT Pro Hub
                 "itpro.software" => ItPro.GetSoftwareCatalog(),
-                "itpro.installApp" => await ItPro.InstallViaWingetAsync(GetString(request.Params, "wingetId")),
+                "itpro.installApp" => await ItPro.InstallViaWingetAsync(GetString(request.Params, "wingetId"), GetBool(request.Params, "allowOfficialWinget", false)),
+                "itpro.installBatch" => await ItPro.InstallBatchViaWingetAsync(GetStringArray(request.Params, "wingetIds")),
+                "itpro.searchWinget" => await ItPro.SearchWingetAsync(GetString(request.Params, "query")),
                 "itpro.upgradeAll" => await ItPro.UpgradeAllWingetAsync(),
                 "itpro.officeXml" => new { xml = ItPro.GenerateOfficeOdtXml(DeserializeOrDefault<OfficeOdtConfigRequest>(request.Params) ?? new("ProPlus2024Volume", "PerpetualVL2024", "64", "en-US", true, true, true, false, false, false, false, false)) },
                 "itpro.unattendXml" => new { xml = ItPro.GenerateSafeUnattendXml(DeserializeOrDefault<UnattendConfigRequest>(request.Params) ?? new("WINCARE-PC", "User", "en-US", "SE Asia Standard Time", true, true, true, true, false)) },

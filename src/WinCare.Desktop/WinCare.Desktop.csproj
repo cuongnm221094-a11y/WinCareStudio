@@ -10,9 +10,9 @@
     <AssemblyName>WinCareStudio</AssemblyName>
     <RootNamespace>WinCare.Desktop</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
     <Product>WinCare Studio</Product>
     <Company>WinCare Studio</Company>
     <Description>Unified Windows Care, Optimization, Vault &amp; IT Engineering Suite</Description>

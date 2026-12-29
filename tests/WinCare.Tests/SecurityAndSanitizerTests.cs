@@ -108,4 +108,74 @@ public sealed class SecurityAndSanitizerTests
             if (File.Exists(tmp)) File.Delete(tmp);
         }
     }
+
+    [Theory]
+    [InlineData("Microsoft.VCRedist.2015+.x64", true)]
+    [InlineData("Notepad++.Notepad++", true)]
+    [InlineData("UniKey.UniKey", true)]
+    [InlineData("lamquangminh.EVKey", true)]
+    [InlineData("7zip.7zip & calc.exe", false)]
+    [InlineData("bad;whoami", false)]
+    public void WingetIdValidation_AllowsPlusIdsAndBlocksInjection(string id, bool expected)
+    {
+        Assert.Equal(expected, InputValidator.IsValidWingetId(id));
+    }
+
+    [Fact]
+    public void SoftwareCatalog_HasRichUniqueValidWingetEntries()
+    {
+        var catalog = ItProToolsService.Catalog;
+        Assert.True(catalog.Count >= 70, $"Expected >= 70 apps in catalog, got {catalog.Count}");
+        Assert.Equal(catalog.Count, catalog.Select(p => p.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(catalog.Count, catalog.Select(p => p.WingetId).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(catalog, pkg =>
+        {
+            Assert.True(InputValidator.IsValidWingetId(pkg.WingetId), $"Invalid WinGet ID: {pkg.WingetId}");
+            Assert.StartsWith("https://", pkg.OfficialUrl, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
+    public async Task NetworkDnsScriptsAndCustomValidation_AreSafeAndWellFormed()
+    {
+        var staticScript = NetworkService.BuildStaticDnsScript("Wi-Fi 2", 14, "1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001", @"C:\Temp\dns.log");
+        Assert.Contains("Set-DnsClientServerAddress", staticScript);
+        Assert.Contains("$ifIndex = 14", staticScript);
+        Assert.Contains("validate=no", staticScript);
+        Assert.Contains("Clear-DnsClientCache", staticScript);
+
+        var dhcpScript = NetworkService.BuildDhcpResetScript("Wi-Fi 2", 14, @"C:\Temp\dns.log");
+        Assert.Contains("-ResetServerAddresses", dhcpScript);
+        Assert.Contains("source=dhcp", dhcpScript);
+
+        var svc = new NetworkService(new AuditLogger(Path.Combine(Path.GetTempPath(), $"wc_net_{Guid.NewGuid():N}")));
+        var badIp = await svc.ApplyCustomDnsAsync("Ethernet", "1.1.1.1 & calc.exe", "1.0.0.1");
+        Assert.False(badIp.Success);
+
+        var badIp2 = await svc.ApplyCustomDnsAsync("Ethernet", "999.999.1.1", null);
+        Assert.False(badIp2.Success);
+
+        if (!OperatingSystem.IsWindows())
+        {
+            var goodCustom = await svc.ApplyCustomDnsAsync("Ethernet", "1.1.1.1", "1.0.0.1");
+            Assert.True(goodCustom.Success);
+        }
+    }
+
+    [Fact]
+    public void WingetSearchParser_ParsesStandardTableOutput()
+    {
+        const string sample = """
+Name                     Id                           Version    Match            Source
+------------------------------------------------------------------------------------------
+Figma                    Figma.Figma                  124.5.5    Tag: figma       winget
+PotPlayer                Daum.PotPlayer               1.7.22398                   winget
+Notepad++                Notepad++.Notepad++          8.7.5                       winget
+""";
+        var parsed = ItProToolsService.ParseWingetSearchOutput(sample);
+        Assert.Equal(3, parsed.Count);
+        Assert.Equal("Figma.Figma", parsed[0].WingetId);
+        Assert.Equal("Daum.PotPlayer", parsed[1].WingetId);
+        Assert.Equal("Notepad++.Notepad++", parsed[2].WingetId);
+    }
 }

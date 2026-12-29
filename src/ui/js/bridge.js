@@ -29,13 +29,15 @@ export async function rpc(method, params = {}) {
   const payload = { id, method, params };
 
   if (isWebView2) {
+    const isLongOp = method.startsWith("itpro.install") || method === "itpro.upgradeAll" || method === "rescue.sfcDism" || method === "itpro.exportDrivers";
+    const timeoutMs = isLongOp ? 360_000 : 120_000;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         if (pending.has(id)) {
           pending.delete(id);
           reject(new Error(`RPC timeout for ${method}`));
         }
-      }, 120_000);
+      }, timeoutMs);
 
       pending.set(id, {
         resolve: (v) => { clearTimeout(timer); resolve(v); },

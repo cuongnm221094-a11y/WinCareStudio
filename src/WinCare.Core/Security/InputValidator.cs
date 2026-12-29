@@ -53,11 +53,14 @@ public static partial class InputValidator
     [GeneratedRegex(@"^[A-HJ-NP-TV-Z2-9]{5}(-[A-HJ-NP-TV-Z2-9]{5}){4}$", RegexOptions.Compiled)]
     private static partial Regex ProductKeyRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9._-]{1,128}$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^[A-Za-z0-9._+\-]{1,128}$", RegexOptions.Compiled)]
     private static partial Regex WingetIdRegex();
 
-    [GeneratedRegex(@"^[A-Za-z0-9\s\-_().#]{1,128}$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^[\p{L}\p{N}\s._+\-()\[\]#/]{1,128}$", RegexOptions.Compiled)]
     private static partial Regex SafeAdapterNameRegex();
+
+    [GeneratedRegex(@"^[\p{L}\p{N}\s._+\-]{2,80}$", RegexOptions.Compiled)]
+    private static partial Regex WingetSearchQueryRegex();
 
     [GeneratedRegex(@"^[A-Za-z0-9.\-]{1,253}$", RegexOptions.Compiled)]
     private static partial Regex HostnameRegex();
@@ -81,7 +84,10 @@ public static partial class InputValidator
         !string.IsNullOrWhiteSpace(key) && ProductKeyRegex().IsMatch(key.Trim().ToUpperInvariant());
 
     public static bool IsValidWingetId(string? id) =>
-        !string.IsNullOrWhiteSpace(id) && WingetIdRegex().IsMatch(id.Trim());
+        !string.IsNullOrWhiteSpace(id) && !ContainsShellMetacharacters(id) && WingetIdRegex().IsMatch(id.Trim());
+
+    public static bool IsValidWingetSearchQuery(string? query) =>
+        !string.IsNullOrWhiteSpace(query) && !ContainsShellMetacharacters(query) && WingetSearchQueryRegex().IsMatch(query.Trim());
 
     public static bool IsValidAdapterName(string? name) =>
         !string.IsNullOrWhiteSpace(name)

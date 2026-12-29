@@ -244,7 +244,10 @@ public sealed record NetworkAdapterInfo(
     string Gateway,
     string MacAddress,
     long SpeedMbps,
-    IReadOnlyList<string> DnsServers);
+    IReadOnlyList<string> DnsServers,
+    int InterfaceIndex = 0,
+    bool HasInternetGateway = false,
+    bool IsVirtual = false);
 
 public sealed record DnsPreset(
     string Id,
@@ -273,6 +276,12 @@ public sealed record SoftwarePackage(
     bool IsRuntime,
     bool IsInstalled,
     string OfficialUrl);
+
+public sealed record WingetSearchResult(
+    string Name,
+    string WingetId,
+    string Version,
+    string Source);
 
 public sealed record LicenseBitLockerReport(
     string OsEdition,
