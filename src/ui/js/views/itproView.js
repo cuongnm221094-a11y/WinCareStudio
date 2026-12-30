@@ -1,5 +1,6 @@
-import { rpc } from "../bridge.js";
-import { escapeHtml } from "../i18n.js";
+import { rpc, isNativeDesktop } from "../bridge.js";
+import { escapeHtml, formatBytes } from "../i18n.js";
+import { openSafeExternalUrl } from "../authorDonate.js";
 
 let activeSubTab = "apps";
 
@@ -16,11 +17,11 @@ export async function renderItProView(container, ctx) {
         <button type="button" class="subtab-btn ${activeSubTab === "apps" ? "active" : ""}" data-sub="apps">
           📥 ${isVi ? "Kho Phần Mềm & Runtime (WinGet)" : "WinGet App & Runtime Hub"}
         </button>
+        <button type="button" class="subtab-btn ${activeSubTab === "drivers" ? "active" : ""}" data-sub="drivers">
+          🔌 ${isVi ? "Quản Lý Driver & Sao Lưu" : "Driver Store Manager"}
+        </button>
         <button type="button" class="subtab-btn ${activeSubTab === "office" ? "active" : ""}" data-sub="office">
           📄 ${isVi ? "Cấu Hình Office ODT" : "Office ODT XML Studio"}
-        </button>
-        <button type="button" class="subtab-btn ${activeSubTab === "drivers" ? "active" : ""}" data-sub="drivers">
-          🔌 ${isVi ? "Driver OEM & Sao Lưu DISM" : "OEM Drivers & DISM Backup"}
         </button>
         <button type="button" class="subtab-btn ${activeSubTab === "unattend" ? "active" : ""}" data-sub="unattend">
           ⚙️ ${isVi ? "Unattend XML Studio" : "Safe Unattend XML Studio"}
@@ -496,54 +497,300 @@ async function renderOfficeTab(panel, ctx) {
   await generate();
 }
 
+const DRIVER_CAT_ICONS = {
+  network: "🌐",
+  display: "🎮",
+  audio: "🔊",
+  usb: "🔌",
+  chipset: "🧩",
+  storage: "💾",
+  bluetooth: "📶",
+  printer: "🖨️",
+  input: "⌨️",
+  camera: "📷",
+  other: "📦"
+};
+
 async function renderDriversTab(panel, ctx) {
   const isVi = ctx.lang === "vi";
-  const info = await rpc("itpro.oemDriver");
+  panel.innerHTML = `<section class="card"><div class="card-desc">${isVi ? "Đang quét kho DriverStore Windows (pnputil)..." : "Scanning Windows Driver Store (pnputil)..."}</div></section>`;
 
-  panel.innerHTML = `
-    <div class="grid-2">
-      <section class="card">
-        <div class="card-title">🔍 ${isVi ? "Tra Cứu Driver Chính Hãng Theo Phần Cứng" : "Official OEM Driver Lookup"}</div>
-        <div class="card-desc">${isVi ? "Tự đọc hãng sản xuất, Model & Serial Number để mở thẳng trang tải driver chính chủ (Dell, HP, Lenovo, ASUS, Acer, MSI, Gigabyte...)" : "Reads WMI Manufacturer/Model/Serial and opens the exact vendor driver portal."}</div>
+  let [drivers, info] = await Promise.all([
+    rpc("drivers.list"),
+    rpc("itpro.oemDriver")
+  ]);
 
-        <div class="kv-grid">
-          <div class="kv-k">${isVi ? "Hãng sản xuất" : "Manufacturer"}</div>
-          <div class="kv-v">${escapeHtml(info.manufacturer)}</div>
-          <div class="kv-k">Model</div>
-          <div class="kv-v">${escapeHtml(info.model)}</div>
-          <div class="kv-k">BaseBoard</div>
-          <div class="kv-v">${escapeHtml(info.baseBoard)}</div>
-          <div class="kv-k">Serial Number</div>
-          <div class="kv-v mono">${escapeHtml(info.serialNumber)}</div>
-          <div class="kv-k">${isVi ? "Trang tải chính chủ" : "Official Portal"}</div>
-          <div class="kv-v mono" style="font-size:12px;color:var(--accent);">${escapeHtml(info.officialSupportUrl)}</div>
-        </div>
+  let filterText = "";
+  const selectedInf = new Set();
+  const collapsedCats = new Set();
+  let busy = false;
 
-        <div>
-          <a class="btn btn-primary" href="${escapeHtml(info.officialSupportUrl)}" target="_blank" rel="noopener">🌐 ${isVi ? "Mở Trang Tải Driver Chính Hãng" : "Open Official Support Page"}</a>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-title">💾 ${isVi ? "Sao Lưu Toàn Bộ Driver Bên Thứ 3 (DISM)" : "Backup Third-Party Drivers via DISM"}</div>
-        <div class="card-desc">${isVi ? "Xuất toàn bộ driver Wi-Fi, âm thanh, card đồ họa, VMD/IRST ra thư mục riêng trước khi cài lại Windows." : "Exports all installed third-party INF drivers via official Microsoft DISM before reinstalling Windows."}</div>
-
-        <div>
-          <label class="field-label">${isVi ? "Thư mục đích lưu Driver" : "Backup destination folder"}</label>
-          <input type="text" class="input mono" id="inpDriverDest" value="D:\\WinCare_Drivers_Backup" />
-        </div>
-
-        <div>
-          <button type="button" class="btn btn-primary" id="btnExportDrivers">💾 ${isVi ? "Sao Lưu Driver Ngay" : "Export Drivers (DISM)"}</button>
-        </div>
-      </section>
-    </div>
-  `;
-
-  document.getElementById("btnExportDrivers").onclick = async () => {
-    const res = await rpc("itpro.exportDrivers", { targetFolder: document.getElementById("inpDriverDest").value.trim() });
-    ctx.toast(res.message, res.success ? "success" : "error");
+  const pickOrPromptFolder = async (defaultPath, promptVi, promptEn) => {
+    if (isNativeDesktop()) {
+      const picked = await rpc("ui.pickFolder");
+      if (picked && !picked.cancelled && picked.path) return picked.path;
+      return null;
+    }
+    const val = window.prompt(isVi ? promptVi : promptEn, defaultPath);
+    return val ? val.trim() : null;
   };
+
+  const renderDriverUi = () => {
+    const q = filterText.trim().toLowerCase();
+    const filtered = drivers.filter((d) => {
+      if (!q) return true;
+      return (d.originalName || "").toLowerCase().includes(q)
+        || (d.publishedName || "").toLowerCase().includes(q)
+        || (d.providerName || "").toLowerCase().includes(q)
+        || (d.className || "").toLowerCase().includes(q)
+        || (d.categoryNameVi || "").toLowerCase().includes(q)
+        || (d.categoryNameEn || "").toLowerCase().includes(q);
+    });
+
+    const supersededList = drivers.filter((d) => d.isSuperseded);
+    const totalBytes = drivers.reduce((acc, d) => acc + (d.sizeBytes || 0), 0);
+    const oldBytes = supersededList.reduce((acc, d) => acc + (d.sizeBytes || 0), 0);
+
+    // Group filtered drivers by categoryId
+    const groupsMap = new Map();
+    for (const d of filtered) {
+      if (!groupsMap.has(d.categoryId)) {
+        groupsMap.set(d.categoryId, {
+          id: d.categoryId,
+          name: isVi ? d.categoryNameVi : d.categoryNameEn,
+          items: [],
+          totalBytes: 0
+        });
+      }
+      const g = groupsMap.get(d.categoryId);
+      g.items.push(d);
+      g.totalBytes += (d.sizeBytes || 0);
+    }
+    const groups = Array.from(groupsMap.values()).sort((a, b) => b.totalBytes - a.totalBytes || a.name.localeCompare(b.name));
+
+    panel.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <!-- Driver Store Manager -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🔌 ${isVi ? "Quản Lý Driver Chuyên Nghiệp (Sao Lưu, Khôi Phục & Dọn Bản Cũ)" : "Professional Driver Store Manager"}</div>
+              <div class="card-desc">
+                ${isVi
+                  ? `${drivers.length} gói driver bên thứ ba • Tổng dung lượng: ${formatBytes(totalBytes)}` + (supersededList.length > 0 ? ` • Phát hiện ${supersededList.length} bản cũ (${formatBytes(oldBytes)})` : "")
+                  : `${drivers.length} third-party driver packages • Total size: ${formatBytes(totalBytes)}` + (supersededList.length > 0 ? ` • ${supersededList.length} superseded (${formatBytes(oldBytes)})` : "")}
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btnDrvBackup" ${busy ? "disabled" : ""}>💾 ${isVi ? "Sao lưu tất cả" : "Backup All"}</button>
+              <button type="button" class="btn btn-sm" id="btnDrvRestore" ${busy ? "disabled" : ""}>📥 ${isVi ? "Khôi phục" : "Restore"}</button>
+              <button type="button" class="btn btn-sm ${supersededList.length > 0 ? "btn-primary" : ""}" id="btnDrvSelectOld" ${busy || supersededList.length === 0 ? "disabled" : ""}>
+                🧹 ${isVi ? `Chọn driver cũ (${supersededList.length})` : `Select Old (${supersededList.length})`}
+              </button>
+              <button type="button" class="btn btn-sm" id="btnDrvRefresh" ${busy ? "disabled" : ""}>↻ ${isVi ? "Làm mới" : "Refresh"}</button>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <input type="text" class="input" id="inpDrvSearch" value="${escapeHtml(filterText)}" placeholder="${isVi ? "🔍 Tìm INF, thiết bị, nhà cung cấp, nhóm driver (vd: NVIDIA, Intel, Realtek, net...)" : "🔍 Search INF, device, provider, category..."}" />
+            <button type="button" class="btn btn-danger btn-sm" id="btnDrvDeleteSel" ${busy || selectedInf.size === 0 ? "disabled" : ""}>
+              🗑️ ${isVi ? `Xóa đã chọn (${selectedInf.size})` : `Delete Selected (${selectedInf.size})`}
+            </button>
+          </div>
+
+          ${groups.length === 0 ? `
+            <div class="banner banner-info"><span>ℹ️</span><div>${isVi ? "Không tìm thấy gói driver nào khớp từ khóa." : "No matching driver packages found."}</div></div>
+          ` : `
+            <div class="driver-groups-list">
+              ${groups.map((g) => {
+                const isCollapsed = collapsedCats.has(g.id);
+                const allSelected = g.items.length > 0 && g.items.every((item) => selectedInf.has(item.publishedName));
+                return `
+                  <div class="driver-group-card">
+                    <div class="driver-group-header" data-toggle-cat="${escapeHtml(g.id)}">
+                      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                        <input type="checkbox" class="chk" data-cat-chk="${escapeHtml(g.id)}" ${allSelected ? "checked" : ""} />
+                        <span class="mono" style="color:var(--text-muted);width:12px;">${isCollapsed ? "▸" : "▾"}</span>
+                        <span>${DRIVER_CAT_ICONS[g.id] || "📦"}</span>
+                        <strong style="font-size:13.5px;">${escapeHtml(g.name)}</strong>
+                        <span class="badge">${g.items.length} ${isVi ? "gói" : "pkgs"}</span>
+                      </div>
+                      <span class="mono" style="font-size:12px;color:var(--text-secondary);font-weight:700;">${g.totalBytes > 0 ? formatBytes(g.totalBytes) : "--"}</span>
+                    </div>
+                    ${isCollapsed ? "" : `
+                      <div class="driver-group-rows">
+                        ${g.items.map((d) => {
+                          const checked = selectedInf.has(d.publishedName);
+                          return `
+                            <label class="driver-row ${checked ? "selected" : ""}">
+                              <input type="checkbox" class="chk" data-inf-chk="${escapeHtml(d.publishedName)}" ${checked ? "checked" : ""} />
+                              <div class="driver-col-inf">
+                                <div class="mono" style="font-weight:700;font-size:12.5px;color:var(--text-primary);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                  <span>${escapeHtml(d.originalName)}</span>
+                                  ${d.isSuperseded ? `<span class="badge badge-warning">${isVi ? "Bản cũ" : "Old"}</span>` : ""}
+                                </div>
+                                <div class="mono" style="font-size:11px;color:var(--text-muted);">${escapeHtml(d.publishedName)}</div>
+                              </div>
+                              <div class="driver-col-class">${escapeHtml(d.className)}</div>
+                              <div class="driver-col-provider">${escapeHtml(d.providerName)}</div>
+                              <div class="driver-col-ver mono">
+                                <div>${escapeHtml(d.version || "--")}</div>
+                                <div style="font-size:11px;color:var(--text-muted);">${escapeHtml(d.date || "")}</div>
+                              </div>
+                              <div class="driver-col-size mono">${d.sizeBytes > 0 ? formatBytes(d.sizeBytes) : "--"}</div>
+                            </label>
+                          `;
+                        }).join("")}
+                      </div>
+                    `}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+
+          <div class="banner banner-info" style="font-size:12px;">
+            <span>🛡️</span>
+            <div>${isVi
+              ? "An toàn hệ thống: WinCare Studio KHÔNG ép buộc (/force) khi xóa driver — Windows sẽ tự động bảo vệ các driver đang hoạt động và chỉ dọn các bản cũ/dư thừa khỏi DriverStore."
+              : "System safety: WinCare Studio omits /force when removing drivers so Windows protects actively used hardware drivers and only removes unused/superseded packages."}</div>
+          </div>
+        </section>
+
+        <!-- Compact OEM Official Driver Lookup -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🔍 ${isVi ? "Tra Cứu Driver Chính Hãng Theo Phần Cứng (OEM)" : "Official OEM Hardware Driver Lookup"}</div>
+              <div class="card-desc">${escapeHtml(info.manufacturer)} • ${escapeHtml(info.model)} • ${escapeHtml(info.baseBoard)}${info.serialNumber ? ` • S/N: ${escapeHtml(info.serialNumber)}` : ""}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnOpenOemPortal">🌐 ${isVi ? "Mở Trang Tải Driver Chính Hãng" : "Open OEM Portal"}</button>
+          </div>
+        </section>
+      </div>
+    `;
+
+    // Re-focus search bar cleanly while typing
+    const searchEl = document.getElementById("inpDrvSearch");
+    if (searchEl) {
+      searchEl.oninput = () => {
+        filterText = searchEl.value;
+        const pos = searchEl.selectionStart ?? filterText.length;
+        renderDriverUi();
+        const nextEl = document.getElementById("inpDrvSearch");
+        if (nextEl) { nextEl.focus(); nextEl.setSelectionRange(pos, pos); }
+      };
+    }
+
+    panel.querySelectorAll("[data-toggle-cat]").forEach((hdr) => {
+      hdr.onclick = (e) => {
+        if (e.target.matches("input[type='checkbox']")) return;
+        const catId = hdr.dataset.toggleCat;
+        if (collapsedCats.has(catId)) collapsedCats.delete(catId);
+        else collapsedCats.add(catId);
+        renderDriverUi();
+      };
+    });
+
+    panel.querySelectorAll("[data-cat-chk]").forEach((chk) => {
+      chk.onchange = () => {
+        const g = groupsMap.get(chk.dataset.catChk);
+        if (!g) return;
+        for (const item of g.items) {
+          if (chk.checked) selectedInf.add(item.publishedName);
+          else selectedInf.delete(item.publishedName);
+        }
+        renderDriverUi();
+      };
+    });
+
+    panel.querySelectorAll("[data-inf-chk]").forEach((chk) => {
+      chk.onchange = () => {
+        if (chk.checked) selectedInf.add(chk.dataset.infChk);
+        else selectedInf.delete(chk.dataset.infChk);
+        renderDriverUi();
+      };
+    });
+
+    document.getElementById("btnDrvSelectOld").onclick = () => {
+      selectedInf.clear();
+      for (const d of drivers) {
+        if (d.isSuperseded) selectedInf.add(d.publishedName);
+      }
+      renderDriverUi();
+      ctx.toast(isVi
+        ? `Đã chọn ${selectedInf.size} gói driver phiên bản cũ trùng lặp (${formatBytes(oldBytes)}).`
+        : `Selected ${selectedInf.size} superseded driver packages (${formatBytes(oldBytes)}).`, "info");
+    };
+
+    document.getElementById("btnDrvRefresh").onclick = async () => {
+      busy = true;
+      renderDriverUi();
+      try {
+        drivers = await rpc("drivers.list");
+        selectedInf.clear();
+        ctx.toast(isVi ? `Đã làm mới ${drivers.length} gói driver bên thứ ba.` : `Refreshed ${drivers.length} driver packages.`, "info");
+      } finally {
+        busy = false;
+        renderDriverUi();
+      }
+    };
+
+    document.getElementById("btnDrvBackup").onclick = async () => {
+      const folder = await pickOrPromptFolder("D:\\WinCare_Drivers_Backup", "Nhập thư mục lưu bản sao lưu Driver:", "Enter destination folder for driver backup:");
+      if (!folder) return;
+      busy = true;
+      renderDriverUi();
+      ctx.toast(isVi ? "Đang sao lưu toàn bộ driver (có thể mất 30–90 giây)..." : "Exporting third-party drivers...", "info");
+      try {
+        const res = await rpc("drivers.backup", { targetFolder: folder });
+        ctx.toast(res.message, res.success ? "success" : "error");
+      } finally {
+        busy = false;
+        renderDriverUi();
+      }
+    };
+
+    document.getElementById("btnDrvRestore").onclick = async () => {
+      const folder = await pickOrPromptFolder("D:\\WinCare_Drivers_Backup", "Nhập thư mục chứa bản sao lưu Driver (.inf) cần khôi phục:", "Enter driver backup folder (.inf) to restore:");
+      if (!folder) return;
+      busy = true;
+      renderDriverUi();
+      ctx.toast(isVi ? "Đang khôi phục các gói driver từ thư mục sao lưu..." : "Restoring driver packages...", "info");
+      try {
+        const res = await rpc("drivers.restore", { sourceFolder: folder });
+        ctx.toast(res.message, res.success ? "success" : "error");
+        drivers = await rpc("drivers.list");
+      } finally {
+        busy = false;
+        renderDriverUi();
+      }
+    };
+
+    document.getElementById("btnDrvDeleteSel").onclick = async () => {
+      const targets = Array.from(selectedInf);
+      if (targets.length === 0) return;
+      const okConfirm = window.confirm(isVi
+        ? `Xác nhận xóa ${targets.length} gói driver đã chọn khỏi DriverStore?\n(Các driver đang được phần cứng sử dụng sẽ được Windows tự động bảo vệ không bị xóa).`
+        : `Delete ${targets.length} selected driver package(s) from DriverStore?\n(Actively used drivers remain protected by Windows).`);
+      if (!okConfirm) return;
+      busy = true;
+      renderDriverUi();
+      try {
+        const res = await rpc("drivers.delete", { publishedNames: targets });
+        ctx.toast(res.message, res.success ? "success" : "error");
+        selectedInf.clear();
+        drivers = await rpc("drivers.list");
+      } finally {
+        busy = false;
+        renderDriverUi();
+      }
+    };
+
+    document.getElementById("btnOpenOemPortal").onclick = () => openSafeExternalUrl(info.officialSupportUrl, ctx.toast);
+  };
+
+  renderDriverUi();
 }
 
 async function renderUnattendTab(panel, ctx) {

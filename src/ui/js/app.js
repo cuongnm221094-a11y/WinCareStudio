@@ -6,8 +6,8 @@ import { renderDashboardView } from "./views/dashboardView.js";
 import { renderStorageView, setStorageSubTab } from "./views/storageView.js";
 import { renderVaultView, setVaultSubTab } from "./views/vaultView.js";
 import { renderOptimizeView, setOptimizeSubTab } from "./views/optimizeView.js";
-import { renderRescueView, setRescueSubTab } from "./views/rescueView.js";
-import { renderNetworkView, stopNetworkPingLoop } from "./views/networkView.js";
+import { renderRescueView, setRescueSubTab, stopHardwareDiagnosticsTests } from "./views/rescueView.js";
+import { renderNetworkView, setNetworkSubTab, stopNetworkPingLoop } from "./views/networkView.js";
 import { renderItProView, setItProSubTab } from "./views/itproView.js";
 import { renderAssistantView } from "./views/assistantView.js";
 
@@ -59,14 +59,17 @@ const COMMANDS = [
   { labelVi: "Bản Quyền Windows Chính Hãng & BitLocker", labelEn: "Genuine Licensing & BitLocker Backup", key: "nav:vault:license" },
   { labelVi: "Tinh Chỉnh Windows & Gaming An Toàn", labelEn: "Safe Windows & Gaming Tweaks", key: "nav:optimize:tweaks" },
   { labelVi: "Quản Lý Khởi Động (Startup & Task Scheduler)", labelEn: "Startup & Task Scheduler Manager", key: "nav:optimize:startup" },
+  { labelVi: "Gỡ Bỏ Phần Mềm Win32 (Tất Cả Phần Mềm Đã Cài)", labelEn: "Win32 Installed Programs Uninstaller", key: "nav:optimize:programs" },
   { labelVi: "Gỡ Bloatware UWP Theo Preset", labelEn: "Safe UWP Bloatware Remover", key: "nav:optimize:uwp" },
   { labelVi: "Cấp Cứu Đơ Taskbar, Icon Trắng & SFC/DISM", labelEn: "Office Rescue (Explorer, Icons, SFC/DISM)", key: "nav:rescue:office" },
   { labelVi: "Sửa Lỗi Máy In Mạng LAN 0x00000709 / 0x0000011b", labelEn: "Safe LAN Printer Fix (0x709 / 0x11b)", key: "nav:rescue:printer" },
   { labelVi: "Kiểm Soát Windows Update Thông Minh", labelEn: "Smart Windows Update Controller", key: "nav:rescue:update" },
-  { labelVi: "Đổi DNS Cloudflare/Google & Đo Ping Trực Tiếp", labelEn: "DNS Switcher & Live Ping Monitor", key: "nav:network" },
+  { labelVi: "Kiểm Tra Phần Cứng (RAM DIMM, Điểm Chết, Phím, Chuột, Loa/Mic)", labelEn: "Hardware Diagnostics (RAM, Dead-Pixel, Keyboard, Mouse Hz, Audio)", key: "nav:rescue:hardware" },
+  { labelVi: "Đổi DNS Cloudflare/Google & Đo Ping Trực Tiếp", labelEn: "DNS Switcher & Live Ping Monitor", key: "nav:network:dns" },
+  { labelVi: "Quản Lý Wi-Fi, Xem Mật Khẩu & Mã QR Chia Sẻ", labelEn: "Wi-Fi Profiles, Passwords & Offline Share QR", key: "nav:network:wifi" },
   { labelVi: "Kho Cài Nhanh WinGet (75 Ứng Dụng + Tìm Trực Tiếp)", labelEn: "WinGet App & Runtime Hub (75+ Apps)", key: "nav:itpro:apps" },
+  { labelVi: "Quản Lý Driver Chuyên Nghiệp (Sao Lưu, Khôi Phục & Dọn Bản Cũ)", labelEn: "Driver Store Manager (Backup, Restore & Clean Old)", key: "nav:itpro:drivers" },
   { labelVi: "Trình Tạo Cấu Hình Office ODT (XML)", labelEn: "Microsoft Office ODT XML Builder", key: "nav:itpro:office" },
-  { labelVi: "Tra Cứu Driver OEM & Sao Lưu DISM", labelEn: "OEM Driver Lookup & DISM Backup", key: "nav:itpro:drivers" },
   { labelVi: "Unattend XML Studio (Cài Windows Tự Động)", labelEn: "Safe autounattend.xml Studio", key: "nav:itpro:unattend" },
   { labelVi: "Trợ Lý Chẩn Đoán Cục Bộ & 8 Giao Diện", labelEn: "Offline Diagnostic Assistant & 8 Themes", key: "nav:assistant" },
   { labelVi: "Thông Tin Tác Giả (CuongPBM) & Mã QR Donate Vietcombank", labelEn: "Author Info (CuongPBM) & VietQR Donate", key: "action:open-donate" }
@@ -270,6 +273,7 @@ function handleQuickAction(actionId) {
     if (route === "vault" && sub) setVaultSubTab(sub);
     if (route === "optimize" && sub) setOptimizeSubTab(sub);
     if (route === "rescue" && sub) setRescueSubTab(sub);
+    if (route === "network" && sub) setNetworkSubTab(sub);
     if (route === "itpro" && sub) setItProSubTab(sub);
     navigate(route);
   }
@@ -308,6 +312,7 @@ function openDonateModal() {
 
 async function navigate(route) {
   if (state.route === "network" && route !== "network") stopNetworkPingLoop();
+  if (state.route === "rescue" && route !== "rescue") stopHardwareDiagnosticsTests();
   state.route = route;
 
   document.querySelectorAll(".nav-btn").forEach((btn) => {

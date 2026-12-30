@@ -82,9 +82,54 @@ public sealed class AssistantService
                 });
         }
 
+        if (ContainsAny(q, "driver", "trình điều khiển", "vga", "card màn hình", "sao lưu driver"))
+        {
+            return new AssistantReply(
+                AnswerVi: "Phân hệ Quản Lý Driver Chuyên Nghiệp hỗ trợ quét toàn bộ driver bên thứ ba trong DriverStore, tự phân loại theo thiết bị, phát hiện các bản driver cũ trùng lặp để dọn dẹp an toàn (không dùng /force), cũng như sao lưu DISM và khôi phục 1-Click khi cài lại Windows.",
+                AnswerEn: "The Driver Store Manager enumerates third-party packages via pnputil, groups them by device class, detects superseded duplicate versions for safe removal (without /force), and supports 1-click DISM backup & restore.",
+                Actions: new[]
+                {
+                    new AssistantQuickAction("nav:itpro:drivers", "Mở Quản Lý Driver", "Open Driver Manager")
+                });
+        }
+
+        if (ContainsAny(q, "wifi", "wi-fi", "mật khẩu wifi", "qr wifi", "pass wifi", "mạng không dây"))
+        {
+            return new AssistantReply(
+                AnswerVi: "Phân hệ Quản Lý Wi-Fi giúp xem cường độ sóng, tốc độ Rx/Tx hiện tại, xem hoặc sao chép mật khẩu các mạng Wi-Fi đã lưu 100% offline, tạo mã QR cho điện thoại quét kết nối ngay, xuất sao lưu XML và xóa hồ sơ Wi-Fi cũ.",
+                AnswerEn: "The Wi-Fi Manager displays live signal & link speed, reveals/copies saved Wi-Fi passwords 100% offline, generates scannable Wi-Fi QR codes, exports XML backups, and forgets stale networks.",
+                Actions: new[]
+                {
+                    new AssistantQuickAction("nav:network:wifi", "Mở Quản Lý Wi-Fi & QR", "Open Wi-Fi Manager")
+                });
+        }
+
+        if (ContainsAny(q, "gỡ", "go phan mem", "uninstall", "xóa phần mềm", "phần mềm đã cài"))
+        {
+            return new AssistantReply(
+                AnswerVi: "Bạn có thể quản lý và gỡ bỏ tất cả phần mềm Win32 đã cài đặt (tìm kiếm nhanh, sắp xếp theo dung lượng/ngày cài, mở thư mục cài đặt và chạy trình gỡ cài đặt gốc an toàn) hoặc gỡ Bloatware UWP theo Preset.",
+                AnswerEn: "You can search, sort by size/date, open install directories, and launch official uninstallers for all Win32 programs, or safely debloat UWP apps.",
+                Actions: new[]
+                {
+                    new AssistantQuickAction("nav:optimize:programs", "Mở Gỡ Phần Mềm Win32", "Open Win32 Uninstaller"),
+                    new AssistantQuickAction("nav:optimize:uwp", "Mở Gỡ Bloatware UWP", "Open UWP Remover")
+                });
+        }
+
+        if (ContainsAny(q, "test", "kiểm tra phần cứng", "điểm chết", "bàn phím", "chuột", "loa", "micro", "mic", "dimm", "hardware"))
+        {
+            return new AssistantReply(
+                AnswerVi: "Bộ Kiểm Tra Phần Cứng (Hardware Diagnostics) hiển thị chi tiết từng thanh RAM DIMM (DDR/Bus/Hãng), BIOS và tích hợp đầy đủ bài test: điểm chết màn hình toàn màn hình, bàn phím trực quan, chuột 5 nút & Polling Rate (Hz), loa Stereo Trái/Phải và độ nhạy Micro.",
+                AnswerEn: "Hardware Diagnostics inspects physical RAM DIMM slots & BIOS and provides interactive Fullscreen Dead-Pixel, ANSI Keyboard, 5-button Mouse/Polling Hz, Stereo Speaker (L/R), and live Microphone tests.",
+                Actions: new[]
+                {
+                    new AssistantQuickAction("nav:rescue:hardware", "Mở Kiểm Tra Phần Cứng", "Open Hardware Diagnostics")
+                });
+        }
+
         return new AssistantReply(
-            AnswerVi: $"Điểm sức khỏe hiện tại của máy là {snap.HealthScore}/100 (RAM {snap.RamPercent:F0}%, CPU {snap.CpuUsagePercent:F0}%). Bạn có thể hỏi tôi về: cứu ổ C đầy vì Zalo, máy chậm/full RAM, lỗi máy in 0x00000709/0x0000011b, khóa thư mục AES-256, chặn Windows Update, hoặc tạo cấu hình Office/Unattend!",
-            AnswerEn: $"Your system health score is {snap.HealthScore}/100 (RAM {snap.RamPercent:F0}%, CPU {snap.CpuUsagePercent:F0}%). Ask me about Zalo C: rescue, high RAM lag, safe LAN printer fixes, AES-256 Folder Vault, Windows Update control, or IT Pro tools!",
+            AnswerVi: $"Điểm sức khỏe hiện tại của máy là {snap.HealthScore}/100 (RAM {snap.RamPercent:F0}%, CPU {snap.CpuUsagePercent:F0}%). Bạn có thể hỏi tôi về: Quản lý Driver, mật khẩu & QR Wi-Fi, gỡ phần mềm Win32, kiểm tra phần cứng (điểm chết/phím/chuột/loa), cứu ổ C Zalo, máy in 0x00000709 hoặc Két AES-256!",
+            AnswerEn: $"Your system health score is {snap.HealthScore}/100 (RAM {snap.RamPercent:F0}%, CPU {snap.CpuUsagePercent:F0}%). Ask me about Driver Manager, Wi-Fi passwords/QR, Win32 Uninstaller, Hardware Diagnostics, Zalo C: rescue, LAN printer fixes, or AES-256 Vault!",
             Actions: new[]
             {
                 new AssistantQuickAction("action:quick-optimize", "Tối Ưu Toàn Diện 1-Click", "1-Click Full Optimize"),
@@ -103,7 +148,7 @@ public sealed class AssistantService
 /// </summary>
 public sealed class UpdateVerifierService
 {
-    public const string CurrentVersion = "1.2.1";
+    public const string CurrentVersion = "1.3.0";
     private readonly PreferencesStore _prefs;
     private readonly AuditLogger _audit;
 
@@ -125,9 +170,9 @@ public sealed class UpdateVerifierService
             SnoozedUntil: snoozed ? prefs.UpdateSnoozedUntil : null,
             Latest: new UpdateManifest(
                 Version: CurrentVersion,
-                PublishedAt: "2026-12-29",
-                ReleaseNotesVi: "WinCare Studio v1.2.1 — Thông tin Tác giả (CuongPBM) & Mã VietQR Donate 100% offline (Vietcombank), Bảng Overlay HUD kiểu MSI Afterburner (CPU/GPU/RAM/FPS + Ctrl+Shift+O), đổi DNS tự nâng quyền UAC & Kho 75 App WinGet.",
-                ReleaseNotesEn: "WinCare Studio v1.2.1 — Author Info (CuongPBM) & 100% Offline VietQR Donate (Vietcombank), MSI Afterburner-style Always-On-Top OSD HUD (CPU/GPU/RAM/FPS + Ctrl+Shift+O), UAC DNS switcher & 75-app WinGet Hub.",
+                PublishedAt: "2026-12-30",
+                ReleaseNotesVi: "WinCare Studio v1.3.0 — Bổ sung 4 phân hệ chuyên sâu: Quản lý Driver Chuyên Nghiệp (sao lưu/khôi phục/dọn bản cũ), Quản lý Wi-Fi & Mã QR chia sẻ offline, Gỡ Phần Mềm Win32 toàn diện & Kiểm Tra Phần Cứng (RAM DIMM, Điểm chết màn hình, Bàn phím, Chuột Hz, Loa Stereo & Micro).",
+                ReleaseNotesEn: "WinCare Studio v1.3.0 — Added 4 new modules: Professional Driver Store Manager (backup/restore/clean superseded), Wi-Fi Password & Offline Share QR Manager, Win32 Programs Uninstaller, and Hardware Diagnostics (RAM DIMMs, Dead-Pixel, Keyboard, Mouse Hz, Stereo Audio & Mic).",
                 DownloadUrl: "https://github.com/cuongnm221094-a11y/WinCareStudio/releases/latest",
                 ExpectedSha256: "0000000000000000000000000000000000000000000000000000000000000000",
                 SizeBytes: 0));

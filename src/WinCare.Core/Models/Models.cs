@@ -408,6 +408,76 @@ public sealed record AppPreferences(
     DateTimeOffset? UpdateSnoozedUntil,
     HudOverlaySettings? Hud = null);
 
+public sealed record DriverPackageInfo(
+    string PublishedName,
+    string OriginalName,
+    string ClassName,
+    string CategoryId,
+    string CategoryNameVi,
+    string CategoryNameEn,
+    string ProviderName,
+    string Version,
+    string Date,
+    long SizeBytes,
+    bool IsSuperseded);
+
+public sealed record WifiInterfaceInfo(
+    bool Connected,
+    string Ssid,
+    string Bssid,
+    string RadioType,
+    string Authentication,
+    string Cipher,
+    int Channel,
+    int SignalPercent,
+    double ReceiveRateMbps,
+    double TransmitRateMbps,
+    string AdapterName);
+
+public sealed record WifiProfileInfo(
+    string Name,
+    string Authentication,
+    string Cipher,
+    string ConnectionMode,
+    bool HasPassword,
+    string? Password,
+    bool IsCurrentlyConnected);
+
+public sealed record WifiOverviewReport(
+    WifiInterfaceInfo ActiveInterface,
+    IReadOnlyList<WifiProfileInfo> Profiles);
+
+public sealed record InstalledProgramInfo(
+    string Id,
+    string Name,
+    string Publisher,
+    string Version,
+    string InstallDate,
+    long EstimatedSizeKb,
+    string InstallLocation,
+    string UninstallCommand,
+    string RegistrySource,
+    bool IsMsi);
+
+public sealed record RamModuleSlotInfo(
+    string BankLabel,
+    string DeviceLocator,
+    string Manufacturer,
+    string PartNumber,
+    double CapacityGb,
+    int SpeedMhz,
+    string MemoryType);
+
+public sealed record HardwareDiagnosticsReport(
+    string CpuName,
+    int CpuCores,
+    string Motherboard,
+    string BiosVersion,
+    string GpuName,
+    double TotalRamGb,
+    IReadOnlyList<RamModuleSlotInfo> RamSlots,
+    IReadOnlyList<DiskHealthInfo> Disks);
+
 public sealed record RpcRequest(
     string Id,
     string Method,

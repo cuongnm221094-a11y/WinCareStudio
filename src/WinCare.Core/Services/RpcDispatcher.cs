@@ -30,7 +30,10 @@ public sealed class RpcDispatcher
     public StartupUwpService StartupUwp { get; }
     public RescueService Rescue { get; }
     public NetworkService Network { get; }
+    public WifiManagerService Wifi { get; }
     public ItProToolsService ItPro { get; }
+    public DriverManagerService Drivers { get; }
+    public ProgramsUninstallerService Programs { get; }
     public AssistantService Assistant { get; }
     public UpdateVerifierService Updater { get; }
 
@@ -49,7 +52,10 @@ public sealed class RpcDispatcher
         StartupUwp = new StartupUwpService(Audit, customDataDirectory != null ? Path.Combine(customDataDirectory, "backups") : null);
         Rescue = new RescueService(Audit);
         Network = new NetworkService(Audit);
+        Wifi = new WifiManagerService(Audit);
         ItPro = new ItProToolsService(Audit);
+        Drivers = new DriverManagerService(Audit);
+        Programs = new ProgramsUninstallerService(Audit);
         Assistant = new AssistantService(Telemetry);
         Updater = new UpdateVerifierService(Preferences, Audit);
     }
@@ -68,6 +74,7 @@ public sealed class RpcDispatcher
                 "telemetry.topRam" => Telemetry.GetTopRamProcesses(GetInt(request.Params, "limit", 8), GetInt(request.Params, "minMb", 100)),
                 "telemetry.trimProcess" => Telemetry.TrimSingleProcess(GetString(request.Params, "name")),
                 "dashboard.quickOptimize" => await ExecuteQuickOptimizeAsync(),
+                "hardware.diagnostics" => Telemetry.GetHardwareDiagnostics(),
 
                 // Cleaner, Storage, Duplicates, Zalo
                 "cleaner.scan" => Cleaner.ScanAllGroups(),
@@ -93,13 +100,16 @@ public sealed class RpcDispatcher
                     GetString(request.Params, "restorePath")),
                 "vault.discover" => Vault.DiscoverExternalVault(GetString(request.Params, "containerPath")),
 
-                // Optimization, Startup, UWP
+                // Optimization, Startup, Win32 Programs & UWP
                 "tweaks.list" => Optimization.GetAllTweaks(),
                 "tweaks.set" => await Optimization.SetTweakAsync(GetString(request.Params, "id"), GetBool(request.Params, "enabled")),
                 "tweaks.applyRecommended" => await Optimization.ApplyRecommendedPresetAsync(),
                 "startup.list" => StartupUwp.ListStartupItems(GetBool(request.Params, "hideSystem", true)),
                 "startup.toggle" => await StartupUwp.ToggleStartupItemAsync(GetString(request.Params, "id"), GetBool(request.Params, "enabled")),
                 "startup.backup" => StartupUwp.ExportStartupBackup(),
+                "programs.list" => Programs.ListInstalledPrograms(),
+                "programs.uninstall" => Programs.LaunchUninstaller(GetString(request.Params, "id")),
+                "programs.openFolder" => Programs.OpenInstallFolder(GetString(request.Params, "id")),
                 "uwp.list" => StartupUwp.ListUwpApps(),
                 "uwp.remove" => await StartupUwp.RemoveUwpPackagesAsync(GetStringArray(request.Params, "packages")),
 
@@ -117,7 +127,7 @@ public sealed class RpcDispatcher
                 "license.activate" => await Rescue.ActivateGenuineWindowsKeyAsync(GetString(request.Params, "productKey")),
                 "bitlocker.backup" => await Rescue.ExportBitLockerBackupAsync(GetString(request.Params, "targetFolder")),
 
-                // Network & DNS
+                // Network, DNS & Wi-Fi Manager
                 "network.adapters" => Network.GetAdapters(),
                 "network.presets" => NetworkService.Presets,
                 "network.setDns" => await Network.ApplyDnsPresetAsync(GetString(request.Params, "adapter"), GetString(request.Params, "presetId"), GetInt(request.Params, "interfaceIndex", 0)),
@@ -128,8 +138,11 @@ public sealed class RpcDispatcher
                     GetInt(request.Params, "interfaceIndex", 0)),
                 "network.flush" => await Network.FlushNetworkStackAsync(),
                 "network.ping" => await Network.PingOnceAsync(GetString(request.Params, "host")),
+                "wifi.overview" => await Wifi.GetWifiOverviewAsync(ct),
+                "wifi.export" => await Wifi.ExportProfilesAsync(GetString(request.Params, "targetFolder"), ct),
+                "wifi.delete" => await Wifi.DeleteProfileAsync(GetString(request.Params, "name"), ct),
 
-                // IT Pro Hub
+                // IT Pro Hub & Driver Store Manager
                 "itpro.software" => ItPro.GetSoftwareCatalog(),
                 "itpro.installApp" => await ItPro.InstallViaWingetAsync(GetString(request.Params, "wingetId"), GetBool(request.Params, "allowOfficialWinget", false)),
                 "itpro.installBatch" => await ItPro.InstallBatchViaWingetAsync(GetStringArray(request.Params, "wingetIds")),
@@ -139,6 +152,10 @@ public sealed class RpcDispatcher
                 "itpro.unattendXml" => new { xml = ItPro.GenerateSafeUnattendXml(DeserializeOrDefault<UnattendConfigRequest>(request.Params) ?? new("WINCARE-PC", "User", "en-US", "SE Asia Standard Time", true, true, true, true, false)) },
                 "itpro.oemDriver" => ItPro.GetOemDriverInfo(),
                 "itpro.exportDrivers" => await ItPro.ExportDriversDismAsync(GetString(request.Params, "targetFolder")),
+                "drivers.list" => await Drivers.ListThirdPartyDriversAsync(ct),
+                "drivers.backup" => await Drivers.BackupAllDriversAsync(GetString(request.Params, "targetFolder"), ct),
+                "drivers.restore" => await Drivers.RestoreDriversFromFolderAsync(GetString(request.Params, "sourceFolder"), ct),
+                "drivers.delete" => await Drivers.DeleteDriversAsync(GetStringArray(request.Params, "publishedNames"), ct),
 
                 // HUD Overlay (MSI Afterburner-style OSD)
                 "hud.getSettings" => Preferences.GetHudSettings(),

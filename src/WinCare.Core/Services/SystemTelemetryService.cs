@@ -92,6 +92,100 @@ public sealed class SystemTelemetryService
             CapturedAt: DateTimeOffset.UtcNow);
     }
 
+    public HardwareDiagnosticsReport GetHardwareDiagnostics()
+    {
+        var hw = GetOrRefreshStaticCache(false);
+        var (_, totalRamGb, _, _) = ReadMemoryMetrics();
+
+        if (!OperatingSystem.IsWindows())
+        {
+            var previewSlots = new List<RamModuleSlotInfo>
+            {
+                new("BANK 0", "DIMM_A1", "Kingston", "KF556C36-16", 16.0, 5600, "DDR5"),
+                new("BANK 2", "DIMM_B1", "Kingston", "KF556C36-16", 16.0, 5600, "DDR5")
+            };
+            return new HardwareDiagnosticsReport(
+                CpuName: hw.CpuName,
+                CpuCores: hw.CpuCores,
+                Motherboard: hw.Motherboard,
+                BiosVersion: "UEFI 2.18 (Preview)",
+                GpuName: hw.GpuName,
+                TotalRamGb: Math.Round(totalRamGb, 1),
+                RamSlots: previewSlots,
+                Disks: hw.Disks);
+        }
+
+        var slots = ReadWindowsRamSlots();
+        var bios = ReadWindowsBiosVersion();
+        return new HardwareDiagnosticsReport(
+            CpuName: hw.CpuName,
+            CpuCores: hw.CpuCores,
+            Motherboard: hw.Motherboard,
+            BiosVersion: bios,
+            GpuName: hw.GpuName,
+            TotalRamGb: Math.Round(totalRamGb, 1),
+            RamSlots: slots,
+            Disks: hw.Disks);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static List<RamModuleSlotInfo> ReadWindowsRamSlots()
+    {
+        var list = new List<RamModuleSlotInfo>();
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                "SELECT BankLabel, DeviceLocator, Manufacturer, PartNumber, Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType FROM Win32_PhysicalMemory");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                var bank = obj["BankLabel"]?.ToString()?.Trim() ?? "";
+                var locator = obj["DeviceLocator"]?.ToString()?.Trim() ?? "DIMM";
+                var mfg = obj["Manufacturer"]?.ToString()?.Trim() ?? "Unknown";
+                var part = obj["PartNumber"]?.ToString()?.Trim() ?? "";
+                double capGb = obj["Capacity"] != null ? Math.Round(Convert.ToDouble(obj["Capacity"]) / (1024.0 * 1024.0 * 1024.0), 1) : 0;
+                int speed = 0;
+                if (obj["ConfiguredClockSpeed"] != null) speed = Convert.ToInt32(obj["ConfiguredClockSpeed"]);
+                if (speed <= 0 && obj["Speed"] != null) speed = Convert.ToInt32(obj["Speed"]);
+
+                int memTypeCode = obj["SMBIOSMemoryType"] != null ? Convert.ToInt32(obj["SMBIOSMemoryType"]) : 0;
+                string memType = memTypeCode switch
+                {
+                    24 => "DDR3",
+                    26 => "DDR4",
+                    27 => "LPDDR",
+                    28 => "LPDDR2",
+                    29 => "LPDDR3",
+                    30 => "LPDDR4",
+                    34 => "DDR5",
+                    35 => "LPDDR5",
+                    _ => speed >= 4800 ? "DDR5" : speed >= 2133 ? "DDR4" : "DDR"
+                };
+
+                list.Add(new RamModuleSlotInfo(bank, locator, mfg, part, capGb, speed, memType));
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static string ReadWindowsBiosVersion()
+    {
+        try
+        {
+            using var s = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, Manufacturer FROM Win32_BIOS");
+            foreach (ManagementObject o in s.Get())
+            {
+                var ver = o["SMBIOSBIOSVersion"]?.ToString()?.Trim();
+                var mfg = o["Manufacturer"]?.ToString()?.Trim();
+                if (!string.IsNullOrEmpty(ver))
+                    return string.IsNullOrEmpty(mfg) ? ver : $"{mfg} {ver}";
+            }
+        }
+        catch { }
+        return "UEFI / BIOS";
+    }
+
     public OperationResult ReclaimRam(bool isAuto = false)
     {
         var before = ReadMemoryMetrics();

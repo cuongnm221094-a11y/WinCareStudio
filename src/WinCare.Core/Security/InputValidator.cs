@@ -187,6 +187,24 @@ public static partial class InputValidator
         return false;
     }
 
+    [GeneratedRegex(@"^oem[0-9]{1,5}\.inf$", RegexOptions.Compiled | RegexOptions.IgnoreCase)]
+    private static partial Regex PublishedInfRegex();
+
+    public static bool IsValidPublishedInfName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && PublishedInfRegex().IsMatch(name.Trim());
+
+    public static bool IsValidWifiProfileName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var trimmed = name.Trim();
+        if (trimmed.Length is < 1 or > 64) return false;
+        foreach (var ch in trimmed)
+        {
+            if (char.IsControl(ch)) return false;
+        }
+        return true;
+    }
+
     public static bool IsValidComputerName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && NetBiosNameRegex().IsMatch(name.Trim());
 
